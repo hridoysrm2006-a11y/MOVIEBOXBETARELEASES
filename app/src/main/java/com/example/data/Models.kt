@@ -1,5 +1,6 @@
 package com.example.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -75,9 +76,9 @@ data class DownloadEntity(
     val progressPercent: Int, // 0..100
     val speedMbps: Float = 0f,
     val status: String, // QUEUED, DOWNLOADING, PAUSED, COMPLETED
-    val localPath: String = "",
-    val sourceUrl: String = "",
-    val headersJson: String = "{}",
+    @ColumnInfo(defaultValue = "''") val localPath: String = "",
+    @ColumnInfo(defaultValue = "''") val sourceUrl: String = "",
+    @ColumnInfo(defaultValue = "'{}'") val headersJson: String = "{}",
     val errorMessage: String? = null,
     val addedAt: Long = System.currentTimeMillis(),
 ) {
