@@ -62,6 +62,9 @@ interface CineBoxDao {
     @Query("SELECT * FROM downloads WHERE mediaId = :mediaId LIMIT 1")
     suspend fun getDownloadByMediaId(mediaId: Int): DownloadEntity?
 
+    @Query("SELECT * FROM downloads WHERE status = 'COMPLETED'")
+    suspend fun getCompletedDownloads(): List<DownloadEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDownload(download: DownloadEntity)
 
@@ -69,15 +72,21 @@ interface CineBoxDao {
     suspend fun updateDownloadStatus(mediaId: Int, status: String, speedMbps: Float)
 
     @Query(
-        "UPDATE downloads SET downloadedMb = :downloadedMb, progressPercent = :progress, " +
-            "speedMbps = :speedMbps, status = :status WHERE mediaId = :mediaId",
+        "UPDATE downloads SET downloadedMb = :downloadedMb, totalMb = :totalMb, progressPercent = :progress, " +
+            "speedMbps = :speedMbps, status = :status, localPath = :localPath, sourceUrl = :sourceUrl, " +
+            "headersJson = :headersJson, errorMessage = :errorMessage WHERE mediaId = :mediaId",
     )
     suspend fun updateDownloadProgress(
         mediaId: Int,
         downloadedMb: Float,
+        totalMb: Float,
         progress: Int,
         speedMbps: Float,
         status: String,
+        localPath: String,
+        sourceUrl: String,
+        headersJson: String,
+        errorMessage: String?,
     )
 
     @Query("DELETE FROM downloads WHERE mediaId = :mediaId")
