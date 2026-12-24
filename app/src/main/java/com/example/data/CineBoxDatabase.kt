@@ -22,6 +22,13 @@ abstract class CineBoxDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE downloads ADD COLUMN sourceUrl TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE downloads ADD COLUMN headersJson TEXT NOT NULL DEFAULT '{}'")
                 db.execSQL("ALTER TABLE downloads ADD COLUMN errorMessage TEXT")
+                // Old rows were simulated progress only; never present them as real offline files.
+                db.execSQL(
+                    "UPDATE downloads SET status = 'PAUSED', downloadedMb = 0, totalMb = 0, " +
+                        "progressPercent = 0, speedMbps = 0, errorMessage = " +
+                        "'Previous download was a demo record. Download again to save the real video.' " +
+                        "WHERE localPath = ''"
+                )
             }
         }
 
