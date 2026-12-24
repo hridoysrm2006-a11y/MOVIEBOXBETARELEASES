@@ -250,7 +250,7 @@ object StreamApiParser {
         // Direct fallback fields
         val directUrl = firstValidUrl(
             data,
-            listOf("streamUrl", "stream_url", "url", "hls", "m3u8", "playUrl", "play_url", "src", "file"),
+            listOf("downloadUrl", "download_url", "streamUrl", "stream_url", "url", "hls", "m3u8", "playUrl", "play_url", "src", "file"),
         )
         if (!directUrl.isNullOrBlank()) {
             val q = data.optString("quality").ifBlank { null }
@@ -363,11 +363,14 @@ object StreamApiParser {
 
         // Always include API-provided direct download buttons, even when playable stream
         // sources are also present. The downloader can skip HLS/DASH and try these full files.
-        detail.optJSONArray("downloadButtons")?.let { dlArr ->
+        (detail.optJSONArray("downloadButtons") ?: root.optJSONArray("downloadButtons"))?.let { dlArr ->
             for (i in 0 until dlArr.length()) {
                 val d = dlArr.optJSONObject(i) ?: continue
-                if (!d.optBoolean("isDirectMedia", false)) continue
-                val url = firstValidUrl(d, listOf("url", "downloadUrl", "link")) ?: continue
+                val url = firstValidUrl(d, listOf("downloadUrl", "url", "link")) ?: continue
+                val path = url.substringBefore('?').lowercase()
+                val hasVideoExtension = listOf(".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".flv")
+                    .any { path.endsWith(it) }
+                if (!d.optBoolean("isDirectMedia", false) && !hasVideoExtension) continue
                 val q = d.optString("quality").ifBlank { null }
                 val size = d.optString("size").ifBlank { null }
                 val label = listOfNotNull(q, size).joinToString(" • ").ifBlank { "Direct Download ${i + 1}" }
