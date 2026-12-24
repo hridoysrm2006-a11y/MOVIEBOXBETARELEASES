@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,6 +42,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -190,6 +197,11 @@ fun HomeScreen(
                         onBannerDownloadClick = onBannerDownloadClick,
                     )
                 }
+            }
+
+            // Community and developer-support banners
+            item(key = "community_support_banners") {
+                HomeCommunityBanners()
             }
 
             // 2. Horizontal Categories Tiles (matching reference "Categories" row in red & black)
@@ -730,6 +742,90 @@ private fun SearchResultsList(
                         onQuickDownloadClick = { onQuickDownload(item) },
                     )
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun HomeCommunityBanners() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("home_promo_banners", 0) }
+    var showCommunity by remember { mutableStateOf(!prefs.getBoolean("hide_community", false)) }
+    var showSupport by remember { mutableStateOf(!prefs.getBoolean("hide_support", false)) }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (showCommunity) {
+            PromoBannerCard(
+                title = "Join Our Facebook Group",
+                message = "সবাই আমাদের Facebook গ্রুপে জয়েন করুন এবং MovieBox কমিউনিটির সাথে থাকুন।",
+                buttonText = "JOIN NOW",
+                onAction = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.facebook.com/share/g/1P2VuaWDyu/")))
+                },
+                onDismiss = {
+                    showCommunity = false
+                    prefs.edit().putBoolean("hide_community", true).apply()
+                },
+                accent = CrimsonPrimary,
+            )
+        }
+        if (showSupport) {
+            PromoBannerCard(
+                title = "Support the Developer",
+                message = "একটি বিজ্ঞাপন দেখে ডেভেলপারকে সাহায্য করুন।",
+                buttonText = "WATCH AD",
+                onAction = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://asiafilm.org/4/202ff7a365d323a5cf2ae73620ed0170")))
+                },
+                onDismiss = {
+                    showSupport = false
+                    prefs.edit().putBoolean("hide_support", true).apply()
+                },
+                accent = Color(0xFFB58A36),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PromoBannerCard(
+    title: String,
+    message: String,
+    buttonText: String,
+    onAction: () -> Unit,
+    onDismiss: () -> Unit,
+    accent: Color,
+) {
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF241116), Color(0xFF100D10))))
+            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .padding(14.dp),
+    ) {
+        IconButton(
+            onClick = onDismiss,
+            modifier = Modifier.align(Alignment.TopEnd).size(30.dp),
+        ) {
+            Icon(Icons.Rounded.Close, contentDescription = "Dismiss banner", tint = Color(0xCCFFFFFF), modifier = Modifier.size(17.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(end = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
+            Text(message, style = MaterialTheme.typography.bodySmall, color = Color(0xCCFFFFFF))
+            Box(
+                modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(accent)
+                    .clickable(onClick = onAction).padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(buttonText, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
             }
         }
     }
