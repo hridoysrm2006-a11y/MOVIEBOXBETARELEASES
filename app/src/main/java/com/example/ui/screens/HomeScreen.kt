@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.data.BannerEntity
 import com.example.data.DownloadEntity
 import com.example.data.DownloadStatus
@@ -96,6 +97,8 @@ fun HomeScreen(
     onRetryLiveFetch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showFacebookPopup by remember { mutableStateOf(true) }
+
     if (uiState.searchQuery.isNotBlank()) {
         SearchResultsList(
             query = uiState.searchQuery,
@@ -199,7 +202,7 @@ fun HomeScreen(
                 }
             }
 
-            // Community and developer-support banners
+            // Developer-support banner
             item(key = "community_support_banners") {
                 HomeCommunityBanners()
             }
@@ -752,42 +755,92 @@ private fun SearchResultsList(
 private fun HomeCommunityBanners() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("home_promo_banners", 0) }
-    var showCommunity by remember { mutableStateOf(!prefs.getBoolean("hide_community", false)) }
     var showSupport by remember { mutableStateOf(!prefs.getBoolean("hide_support", false)) }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (showCommunity) {
-            PromoBannerCard(
-                title = "Join Our Facebook Group",
-                message = "সবাই আমাদের Facebook গ্রুপে জয়েন করুন এবং MovieBox কমিউনিটির সাথে থাকুন।",
-                buttonText = "JOIN NOW",
-                onAction = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.facebook.com/share/g/1P2VuaWDyu/")))
-                },
-                onDismiss = {
-                    showCommunity = false
-                    prefs.edit().putBoolean("hide_community", true).apply()
-                },
-                accent = CrimsonPrimary,
-            )
-        }
-        if (showSupport) {
-            PromoBannerCard(
-                title = "Support the Developer",
-                message = "একটি বিজ্ঞাপন দেখে ডেভেলপারকে সাহায্য করুন।",
-                buttonText = "WATCH AD",
-                onAction = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://asiafilm.org/4/202ff7a365d323a5cf2ae73620ed0170")))
-                },
-                onDismiss = {
-                    showSupport = false
-                    prefs.edit().putBoolean("hide_support", true).apply()
-                },
-                accent = Color(0xFFB58A36),
-            )
+    if (showSupport) {
+        PromoBannerCard(
+            title = "Support the Developer",
+            message = "একটি বিজ্ঞাপন দেখে ডেভেলপারকে সাহায্য করুন।",
+            buttonText = "WATCH AD",
+            onAction = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://asiafilm.org/4/202ff7a365d323a5cf2ae73620ed0170")))
+            },
+            onDismiss = {
+                showSupport = false
+                prefs.edit().putBoolean("hide_support", true).apply()
+            },
+            accent = Color(0xFFB58A36),
+        )
+    }
+}
+
+@Composable
+private fun FacebookGroupPopup(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    Dialog(onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF172B4D), Color(0xFF101116), Color(0xFF1C1019))))
+                .border(1.dp, Color(0xFF3978D7).copy(alpha = 0.75f), RoundedCornerShape(26.dp))
+                .padding(22.dp),
+        ) {
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.TopEnd).size(34.dp),
+            ) {
+                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = Color(0xCCFFFFFF))
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(13.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF1877F2))
+                        .border(2.dp, Color.White.copy(alpha = 0.18f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "f",
+                        color = Color.White,
+                        fontSize = 58.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        lineHeight = 62.sp,
+                    )
+                }
+                Text(
+                    text = "JOIN OUR FACEBOOK GROUP",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = "MovieBox কমিউনিটির সাথে যুক্ত থাকুন! নতুন আপডেট, খবর এবং সবার সঙ্গে আলোচনা করতে আমাদের Facebook গ্রুপে জয়েন করুন।",
+                    color = Color(0xFFD7D9E0),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Button(
+                    onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.facebook.com/share/g/1P2VuaWDyu/")))
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1877F2)),
+                ) {
+                    Text("JOIN NOW", color = Color.White, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                }
+                Text(
+                    text = "আপনি চাইলে এখনই বন্ধ করতে পারেন",
+                    color = Color(0x88FFFFFF),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
         }
     }
 }
