@@ -347,6 +347,7 @@ class CineBoxRepository(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                if (!kotlin.coroutines.coroutineContext.isActive) throw CancellationException()
                 lastError = error.message ?: "Network error while downloading this source."
                 target.delete()
             } finally {
