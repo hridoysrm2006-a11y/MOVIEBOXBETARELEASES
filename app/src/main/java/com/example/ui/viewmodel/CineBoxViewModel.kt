@@ -1,6 +1,8 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.net.Uri
+import java.io.File
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.BannerEntity
@@ -206,7 +208,7 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
     init {
         val db = CineBoxDatabase.getInstance(application)
         val prefs = ThemePreferences(application)
-        repository = CineBoxRepository(db.cineBoxDao(), prefs, viewModelScope)
+        repository = CineBoxRepository(application, db.cineBoxDao(), prefs, viewModelScope)
         streamApi = StreamApiRepository(application)
         viewModelScope.launch {
             // Wipe any previously seeded demo items from local Room storage
@@ -650,15 +652,66 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun startDownload(item: MediaEntity) {
-        repository.startDownload(item)
-        showToast("Downloading ${item.title}")
+        val current = uiState.value.downloadFor(item.id)
+        if (current?.statusEnum == DownloadStatus.COMPLETED &&
+            current.localPath.isNotBlank() && File(current.localPath).isFile
+        ) {
+            showToast("Already downloaded. Open Downloads to play offline.")
+            return
+        }
+        showToast("Finding full download source for ${item.title}…")
+        viewModelScope.launch {
+            when (val result = streamApi.resolveStream(item, season = 1, episode = 1)) {
+                is ApiResult.Success -> {
+                    val resolved = result.data
+                    val options = resolved.sources.ifEmpty {
+                        listOf(
+                            StreamSourceOption(
+                                label = resolved.quality ?: "Direct",
+                                url = resolved.url,
+                                quality = resolved.quality,
+                                format = resolved.format,
+                                headers = resolved.headers,
+                            ),
+                        )
+                    }
+                    if (options.isEmpty()) {
+                        showToast("No downloadable source found for ${item.title}.")
+                    } else {
+                        repository.startDownload(item, options)
+                        showToast("Real download started: ${item.title}")
+                    }
+                }
+                is ApiResult.Error -> {
+                    val fallback = item.streamUrl.takeIf { it.startsWith("http", true) }
+                    if (fallback != null) {
+                        repository.startDownload(
+                            item,
+                            listOf(StreamSourceOption(label = "Direct", url = fallback)),
+                        )
+                        showToast("Trying the direct video URL for ${item.title}.")
+                    } else {
+                        showToast("Could not get a download link: ${result.message}")
+                    }
+                }
+            }
+        }
     }
 
-    fun startQuickSampleDownload() {
-        val candidate = uiState.value.allMedia.firstOrNull { c ->
-            uiState.value.downloads.none { it.mediaId == c.id }
-        } ?: uiState.value.allMedia.firstOrNull() ?: return
-        startDownload(candidate)
+    fun playOfflineDownload(download: DownloadEntity) {
+        val path = download.localPath
+        if (path.isBlank() || !File(path).isFile) {
+            showToast("Offline video file is missing. Download it again.")
+            return
+        }
+        openOverlay(
+            OverlayState.VideoPlayer(
+                title = download.title,
+                streamUrl = Uri.fromFile(File(path)).toString(),
+                headers = emptyMap(),
+                mediaId = null,
+            ),
+        )
     }
 
     fun pauseDownload(mediaId: Int) = repository.pauseDownload(mediaId)
