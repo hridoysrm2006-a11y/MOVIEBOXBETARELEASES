@@ -16,6 +16,7 @@ import kotlinx.coroutines.isActive
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 class CineBoxRepository(
     private val context: Context,
