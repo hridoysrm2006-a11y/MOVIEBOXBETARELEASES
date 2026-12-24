@@ -266,25 +266,28 @@ class CineBoxRepository(
                     var lastReportedBytes = downloaded
                     var lastReportAt = System.currentTimeMillis()
 
+                    // Persist the exact URL/headers before transfer so pause/resume survives.
+                    dao.updateDownloadProgress(
+                        mediaId = entry.mediaId,
+                        downloadedMb = offset / 1024f / 1024f,
+                        totalMb = if (totalBytes > 0L) totalBytes / 1024f / 1024f else 0f,
+                        progress = if (totalBytes > 0L) ((offset * 100L) / totalBytes).toInt().coerceIn(0, 99) else 0,
+                        speedMbps = 0f,
+                        status = DownloadStatus.DOWNLOADING.name,
+                        localPath = target.absolutePath,
+                        sourceUrl = cleanUrl,
+                        headersJson = JSONObject(source.headers).toString(),
+                        errorMessage = null,
+                    )
+
+                    // Stream bytes directly to app-private storage; never simulate progress or buffer the whole file.
                     body.byteStream().use { input ->
-                        target.outputStream().buffered(128 * 1024).use { output ->
-                            if (append) {
-                                // Resume with a fresh append stream when the server honours Range.
-                                // A new stream is opened below for append mode.
-                            }
-                        }
-                    }
-                    // Stream to disk without loading large movie files into memory.
-                    body.byteStream().use { input ->
-                        target.outputStream().buffered(128 * 1024).use { output ->
+                        java.io.FileOutputStream(target, append).buffered(128 * 1024).use { output ->
                             val buffer = ByteArray(128 * 1024)
                             while (true) {
                                 if (!kotlin.coroutines.coroutineContext.isActive) throw CancellationException()
                                 val read = input.read(buffer)
                                 if (read < 0) break
-                                if (!append && downloaded == offset && target.length() == 0L) {
-                                    // output stream is already truncated for a fresh response.
-                                }
                                 output.write(buffer, 0, read)
                                 downloaded += read
                                 val now = System.currentTimeMillis()
