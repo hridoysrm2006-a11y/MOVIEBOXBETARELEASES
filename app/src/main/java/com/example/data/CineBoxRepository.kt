@@ -198,10 +198,9 @@ class CineBoxRepository(
             val cleanUrl = source.url.trim()
             if (!cleanUrl.startsWith("https://") && !cleanUrl.startsWith("http://")) continue
             val lower = cleanUrl.substringBefore('?').lowercase()
-            if (lower.endsWith(".m3u8") || lower.endsWith(".mpd") ||
-                lower.endsWith(".ism") || source.format.equals("HLS", true) ||
-                source.format.equals("DASH", true)
-            ) {
+            // A source may describe its playback format as HLS while also carrying a separate
+            // direct downloadUrl. Trust the actual selected URL; MIME validation catches playlists.
+            if (lower.endsWith(".m3u8") || lower.endsWith(".mpd") || lower.endsWith(".ism")) {
                 lastError = "This source is an adaptive stream, not a direct video file. A full offline package is required."
                 continue
             }
