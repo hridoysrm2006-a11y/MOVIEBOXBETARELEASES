@@ -372,7 +372,7 @@ private fun CineBoxApp(
             onResume = viewModel::resumeDownload,
             onCancel = viewModel::cancelDownload,
             onClearCompleted = viewModel::clearCompletedDownloads,
-            onStartSampleDownload = viewModel::startQuickSampleDownload,
+            onPlayOffline = viewModel::playOfflineDownload,
             onDismiss = viewModel::closeOverlay,
         )
 
