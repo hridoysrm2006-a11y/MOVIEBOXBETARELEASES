@@ -75,6 +75,10 @@ data class DownloadEntity(
     val progressPercent: Int, // 0..100
     val speedMbps: Float = 0f,
     val status: String, // QUEUED, DOWNLOADING, PAUSED, COMPLETED
+    val localPath: String = "",
+    val sourceUrl: String = "",
+    val headersJson: String = "{}",
+    val errorMessage: String? = null,
     val addedAt: Long = System.currentTimeMillis(),
 ) {
     val statusEnum: DownloadStatus
