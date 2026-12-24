@@ -361,28 +361,29 @@ object StreamApiParser {
             }
         }
 
-        if (collected.isEmpty()) {
-            detail.optJSONArray("downloadButtons")?.let { dlArr ->
-                for (i in 0 until dlArr.length()) {
-                    val d = dlArr.optJSONObject(i) ?: continue
-                    if (!d.optBoolean("isDirectMedia", false)) continue
-                    val url = firstValidUrl(d, listOf("url")) ?: continue
-                    val q = d.optString("quality").ifBlank { null }
-                    val size = d.optString("size").ifBlank { null }
-                    val label = listOfNotNull(q, size).joinToString(" • ").ifBlank { "Direct ${i + 1}" }
-                    val hdrs = parseStringMap(d.optJSONObject("headers")).ifEmpty { topHeaders }
-                    collected.add(StreamSourceOption(label = label, url = url, quality = q, format = "DIRECT", headers = hdrs))
-                }
+        // Always include API-provided direct download buttons, even when playable stream
+        // sources are also present. The downloader can skip HLS/DASH and try these full files.
+        detail.optJSONArray("downloadButtons")?.let { dlArr ->
+            for (i in 0 until dlArr.length()) {
+                val d = dlArr.optJSONObject(i) ?: continue
+                if (!d.optBoolean("isDirectMedia", false)) continue
+                val url = firstValidUrl(d, listOf("url", "downloadUrl", "link")) ?: continue
+                val q = d.optString("quality").ifBlank { null }
+                val size = d.optString("size").ifBlank { null }
+                val label = listOfNotNull(q, size).joinToString(" • ").ifBlank { "Direct Download ${i + 1}" }
+                val hdrs = parseStringMap(d.optJSONObject("headers")).ifEmpty { topHeaders }
+                collected.add(StreamSourceOption(label = label, url = url, quality = q, format = "DIRECT", headers = hdrs))
             }
         }
 
-        val best = pickBestSource(collected) ?: return null
+        val uniqueSources = collected.distinctBy { it.url }
+        val best = pickBestSource(uniqueSources) ?: return null
         return ResolvedStream(
             url = best.url,
             quality = best.quality,
             format = best.format,
             headers = best.headers,
-            sources = collected,
+            sources = uniqueSources,
             sourceSite = sourceSite,
             details = parseDetails(rawJson),
         )
