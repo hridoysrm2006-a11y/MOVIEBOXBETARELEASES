@@ -244,7 +244,7 @@ private fun DownloadItemRow(
                 Text(
                     text = when {
                         isDone -> "Saved offline • ${item.totalMb.toInt()} MB"
-                        !item.errorMessage.isNullOrBlank() -> item.errorMessage
+                        !item.errorMessage.isNullOrBlank() -> item.errorMessage.orEmpty()
                         status == DownloadStatus.PAUSED -> "Paused • ${item.downloadedMb.toInt()}/${item.totalMb.toInt()} MB"
                         item.totalMb > 0f -> "${String.format("%.1f", item.speedMbps)} MB/s • ${item.downloadedMb.toInt()}/${item.totalMb.toInt()} MB"
                         else -> "Connecting to download server…"
