@@ -63,7 +63,7 @@ fun DownloadsSheet(
     onResume: (Int) -> Unit,
     onCancel: (Int) -> Unit,
     onClearCompleted: () -> Unit,
-    onStartSampleDownload: () -> Unit,
+    onPlayOffline: (DownloadEntity) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val tokens = LocalCineBoxTokens.current
@@ -99,7 +99,7 @@ fun DownloadsSheet(
                         text = if (activeCount > 0) {
                             "$activeCount running • $averageProgress% average progress"
                         } else {
-                            "Offline info & trailer packs"
+                            "Your downloaded videos • Available offline"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (activeCount > 0) MaterialTheme.colorScheme.primary
@@ -141,27 +141,15 @@ fun DownloadsSheet(
                         modifier = Modifier.size(40.dp),
                     )
                     Text(
-                        text = "No active downloads",
+                        text = "No downloads yet",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Tap the download icon on any movie, series, or anime to track progress live in the top header.",
+                        text = "Tap the download icon on a title to download the actual video file. Completed videos can be played here without internet.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Button(
-                        onClick = onStartSampleDownload,
-                        shape = RoundedCornerShape(tokens.pillRadius),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White,
-                        ),
-                        modifier = Modifier.testTag("downloads_quick_start_button"),
-                    ) {
-                        Text("Start Download")
-                    }
                 }
             } else {
                 LazyColumn(
@@ -177,6 +165,7 @@ fun DownloadsSheet(
                             onPause = { onPause(dl.mediaId) },
                             onResume = { onResume(dl.mediaId) },
                             onCancel = { onCancel(dl.mediaId) },
+                            onPlayOffline = { onPlayOffline(dl) },
                         )
                     }
                 }
@@ -191,6 +180,7 @@ private fun DownloadItemRow(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onCancel: () -> Unit,
+    onPlayOffline: () -> Unit,
 ) {
     val tokens = LocalCineBoxTokens.current
     val status = item.statusEnum
@@ -252,10 +242,12 @@ private fun DownloadItemRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = when (status) {
-                        DownloadStatus.COMPLETED -> "Completed • ${item.totalMb.toInt()} MB"
-                        DownloadStatus.PAUSED -> "Paused • ${item.downloadedMb.toInt()}/${item.totalMb.toInt()} MB"
-                        else -> "${String.format("%.1f", item.speedMbps)} MB/s • ${item.downloadedMb.toInt()}/${item.totalMb.toInt()} MB"
+                    text = when {
+                        isDone -> "Saved offline • ${item.totalMb.toInt()} MB"
+                        !item.errorMessage.isNullOrBlank() -> item.errorMessage
+                        status == DownloadStatus.PAUSED -> "Paused • ${item.downloadedMb.toInt()}/${item.totalMb.toInt()} MB"
+                        item.totalMb > 0f -> "${String.format("%.1f", item.speedMbps)} MB/s • ${item.downloadedMb.toInt()}/${item.totalMb.toInt()} MB"
+                        else -> "Connecting to download server…"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isDone) EmeraldSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -270,7 +262,15 @@ private fun DownloadItemRow(
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (isDone) {
+            if (isDone && item.localPath.isNotBlank()) {
+                IconButton(onClick = onPlayOffline) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = "Play offline",
+                        tint = EmeraldSuccess,
+                    )
+                }
+            } else if (isDone) {
                 Box(
                     modifier = Modifier.size(48.dp),
                     contentAlignment = Alignment.Center,
