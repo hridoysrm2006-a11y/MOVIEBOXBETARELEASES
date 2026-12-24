@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">MovieBox 2.0</string>
+    <string name="cd_app_logo">MovieBox 2.0 logo</string>
+    <string name="cd_downloads">Downloads manager</string>
+    <string name="cd_search_clear">Clear search</string>
+    <string name="cd_search_icon">Search catalog</string>
+    <string name="cd_watchlist_toggle">Toggle watchlist</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_add_banner">Add banner</string>
+    <string name="cd_delete_banner">Delete banner</string>
+    <string name="cd_download_item">Download offline pack</string>
+    <string name="cd_pause_download">Pause download</string>
+    <string name="cd_resume_download">Resume download</string>
+    <string name="cd_cancel_download">Cancel download</string>
+    <string name="search_placeholder">Search movies, series, anime…</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_anime">Anime</string>
+    <string name="nav_profile">Profile</string>
+    <string name="section_last_uploaded">Last Uploaded</string>
+    <string name="section_movies">Movies</string>
+    <string name="section_series">Series</string>
+    <string name="section_anime">Anime</string>
+    <string name="section_more_trending">More Trending</string>
+    <string name="see_more">See More</string>
+</resources>

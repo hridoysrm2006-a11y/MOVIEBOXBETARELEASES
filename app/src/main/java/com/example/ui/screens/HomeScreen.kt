@@ -1,0 +1,736 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.BannerEntity
+import com.example.data.DownloadEntity
+import com.example.data.DownloadStatus
+import com.example.data.MediaEntity
+import com.example.ui.components.CinematicArtwork
+import com.example.ui.components.HeroBannerCarousel
+import com.example.ui.components.LatestUploadCard
+import com.example.ui.components.LazyLoadingFooter
+import com.example.ui.components.PosterMediaCard
+import com.example.ui.components.ShimmerPosterCard
+import com.example.ui.theme.CrimsonPrimary
+import com.example.ui.theme.EmeraldSuccess
+import com.example.ui.theme.LocalCineBoxTokens
+import com.example.ui.viewmodel.CineBoxUiState
+
+private data class CategoryTile(
+    val title: String,
+    val brush: Brush,
+    val actionKey: String,
+)
+
+@Composable
+fun HomeScreen(
+    uiState: CineBoxUiState,
+    onMediaClick: (MediaEntity) -> Unit,
+    onQuickDownload: (MediaEntity) -> Unit,
+    onBannerClick: (BannerEntity) -> Unit,
+    onBannerDownloadClick: (BannerEntity) -> Unit,
+    onSeeMoreLatest: () -> Unit,
+    onSeeMoreMovies: () -> Unit,
+    onSeeMoreSeries: () -> Unit,
+    onSeeMoreAnime: () -> Unit,
+    onCategoryClick: (String) -> Unit,
+    onLoadMoreTrending: () -> Unit,
+    onRetryLiveFetch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (uiState.searchQuery.isNotBlank()) {
+        SearchResultsList(
+            query = uiState.searchQuery,
+            isSearching = uiState.isSearchingLive,
+            error = uiState.liveSearchError,
+            results = uiState.searchResults,
+            uiState = uiState,
+            onMediaClick = onMediaClick,
+            onQuickDownload = onQuickDownload,
+            modifier = modifier,
+        )
+        return
+    }
+
+    if (uiState.isInitializing && uiState.allMedia.isEmpty() && uiState.banners.isEmpty()) {
+        LiveLoadingSkeleton(modifier = modifier)
+        return
+    }
+
+    if (uiState.allMedia.isEmpty() && uiState.banners.isEmpty()) {
+        LiveErrorState(
+            message = uiState.liveApiError ?: "No titles available right now.",
+            onRetry = onRetryLiveFetch,
+            modifier = modifier,
+        )
+        return
+    }
+
+    val listState = rememberLazyListState()
+    val trendingSlice = uiState.trendingPool.take(uiState.pagination.visibleHomeTrending)
+    val hasMoreTrending = trendingSlice.size < uiState.trendingPool.size
+
+    val shouldLoadMore by remember {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            totalItems > 0 && lastVisible >= totalItems - 2
+        }
+    }
+
+    LaunchedEffect(shouldLoadMore, hasMoreTrending) {
+        if (shouldLoadMore && hasMoreTrending) {
+            onLoadMoreTrending()
+        }
+    }
+
+    val categories = remember {
+        listOf(
+            CategoryTile(
+                title = "Movies",
+                brush = Brush.linearGradient(listOf(Color(0xFF3A0C12), Color(0xFF140D10))),
+                actionKey = "movies",
+            ),
+            CategoryTile(
+                title = "Action",
+                brush = Brush.linearGradient(listOf(Color(0xFF1F1D24), Color(0xFF100E12))),
+                actionKey = "action",
+            ),
+            CategoryTile(
+                title = "Anime",
+                brush = Brush.linearGradient(listOf(Color(0xFF2B0E1D), Color(0xFF110A0E))),
+                actionKey = "anime",
+            ),
+            CategoryTile(
+                title = "Series",
+                brush = Brush.linearGradient(listOf(Color(0xFF281214), Color(0xFF110B0D))),
+                actionKey = "series",
+            ),
+            CategoryTile(
+                title = "Latest",
+                brush = Brush.linearGradient(listOf(Color(0xFF20181A), Color(0xFF0E0B0C))),
+                actionKey = "latest",
+            ),
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF070709)),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(top = 0.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 840.dp)
+                .testTag("home_lazy_column"),
+        ) {
+            // 1. Edge-to-Edge Hero Banner Carousel (matching new MovieBox layout)
+            if (uiState.banners.isNotEmpty()) {
+                item(key = "hero_banners") {
+                    HeroBannerCarousel(
+                        banners = uiState.banners,
+                        onBannerClick = onBannerClick,
+                        onBannerDownloadClick = onBannerDownloadClick,
+                    )
+                }
+            }
+
+            // 2. Horizontal Categories Tiles (matching reference "Categories" row in red & black)
+            item(key = "section_categories") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Categories",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        ),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(categories, key = { it.title }) { cat ->
+                            Box(
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .width(114.dp)
+                                    .height(54.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(cat.brush)
+                                    .border(0.8.dp, Color(0x28FFFFFF), RoundedCornerShape(10.dp))
+                                    .clickable { onCategoryClick(cat.actionKey) }
+                                    .padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                Text(
+                                    text = cat.title,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. New Releases / Last Uploaded horizontal poster shelf
+            if (uiState.liveLatest.isNotEmpty()) {
+                item(key = "section_latest_shelf") {
+                    HorizontalPosterShelf(
+                        title = "New Releases",
+                        items = uiState.liveLatest.take(12),
+                        downloadLookup = uiState::downloadFor,
+                        onMoreClick = onSeeMoreLatest,
+                        onItemClick = onMediaClick,
+                        onQuickDownload = onQuickDownload,
+                        showNewBadge = true,
+                    )
+                }
+            }
+
+            // 4. Movies horizontal poster shelf
+            if (uiState.allMovies.isNotEmpty()) {
+                item(key = "section_movies_shelf") {
+                    HorizontalPosterShelf(
+                        title = "Movies",
+                        items = uiState.allMovies.take(12),
+                        downloadLookup = uiState::downloadFor,
+                        onMoreClick = onSeeMoreMovies,
+                        onItemClick = onMediaClick,
+                        onQuickDownload = onQuickDownload,
+                    )
+                }
+            }
+
+            // 5. Series horizontal poster shelf
+            if (uiState.allSeries.isNotEmpty()) {
+                item(key = "section_series_shelf") {
+                    HorizontalPosterShelf(
+                        title = "Series",
+                        items = uiState.allSeries.take(12),
+                        downloadLookup = uiState::downloadFor,
+                        onMoreClick = onSeeMoreSeries,
+                        onItemClick = onMediaClick,
+                        onQuickDownload = onQuickDownload,
+                    )
+                }
+            }
+
+            // 6. Anime horizontal poster shelf
+            if (uiState.allAnime.isNotEmpty()) {
+                item(key = "section_anime_shelf") {
+                    HorizontalPosterShelf(
+                        title = "Anime",
+                        items = uiState.allAnime.take(12),
+                        downloadLookup = uiState::downloadFor,
+                        onMoreClick = onSeeMoreAnime,
+                        onItemClick = onMediaClick,
+                        onQuickDownload = onQuickDownload,
+                    )
+                }
+            }
+
+            // 7. More Trending lazy-loaded 3-column grid
+            if (trendingSlice.isNotEmpty()) {
+                item(key = "section_trending_header") {
+                    ShelfHeader(title = "More Trending", onMoreClick = null)
+                }
+
+                val trendingRows = trendingSlice.chunked(3)
+                items(
+                    items = trendingRows,
+                    key = { row -> "trending_row_${row.joinToString("_") { it.id.toString() }}" },
+                ) { row ->
+                    ThreeColumnPosterRow(
+                        rowItems = row,
+                        uiState = uiState,
+                        onMediaClick = onMediaClick,
+                        onQuickDownload = onQuickDownload,
+                    )
+                }
+            }
+
+            if (uiState.pagination.isLoadingHome) {
+                item(key = "trending_shimmer") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        repeat(3) { ShimmerPosterCard(modifier = Modifier.weight(1f)) }
+                    }
+                }
+            }
+
+            item(key = "home_lazy_footer") {
+                LazyLoadingFooter(
+                    isLoading = uiState.pagination.isLoadingHome,
+                    hasMore = hasMoreTrending,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShelfHeader(
+    title: String,
+    onMoreClick: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 19.sp,
+                fontWeight = FontWeight.ExtraBold,
+            ),
+            color = Color.White,
+        )
+        if (onMoreClick != null) {
+            Row(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onMoreClick)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .testTag("see_more_${title.lowercase().replace(" ", "_")}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "More",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color(0xBBFFFFFF),
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = Color(0xBBFFFFFF),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HorizontalPosterShelf(
+    title: String,
+    items: List<MediaEntity>,
+    downloadLookup: (Int) -> DownloadEntity?,
+    onMoreClick: (() -> Unit)?,
+    onItemClick: (MediaEntity) -> Unit,
+    onQuickDownload: (MediaEntity) -> Unit,
+    showNewBadge: Boolean = false,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ShelfHeader(title = title, onMoreClick = onMoreClick)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(items, key = { "${title}_${it.id}" }) { item ->
+                CompactShelfPosterCard(
+                    item = item,
+                    download = downloadLookup(item.id),
+                    showNewBadge = showNewBadge,
+                    onClick = { onItemClick(item) },
+                    onQuickDownload = { onQuickDownload(item) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactShelfPosterCard(
+    item: MediaEntity,
+    download: DownloadEntity?,
+    showNewBadge: Boolean,
+    onClick: () -> Unit,
+    onQuickDownload: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(114.dp)
+            .clickable(onClick = onClick)
+            .testTag("shelf_card_${item.id}"),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF141114))
+                .border(0.6.dp, Color(0x20FFFFFF), RoundedCornerShape(10.dp)),
+        ) {
+            CinematicArtwork(
+                artPreset = item.artPreset,
+                customImageUri = item.customImageUri,
+                contentDescription = item.title,
+                tintIndex = item.tintIndex,
+                cropIndex = item.cropIndex,
+                scrimBottom = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Crisp corner badge (matching sleek reference cards)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(5.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (showNewBadge) CrimsonPrimary else Color(0xB8000000))
+                    .padding(horizontal = 5.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = if (showNewBadge) "NEW" else item.quality.substringBefore(" ").take(6),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    ),
+                    color = Color.White,
+                )
+            }
+
+            // Compact bottom-right quick download button
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(5.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when (download?.statusEnum) {
+                            DownloadStatus.COMPLETED -> EmeraldSuccess
+                            DownloadStatus.DOWNLOADING -> CrimsonPrimary
+                            else -> Color(0x99000000)
+                        },
+                    )
+                    .clickable(onClick = onQuickDownload),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (download?.statusEnum == DownloadStatus.COMPLETED) Icons.Rounded.CheckCircle else Icons.Rounded.Download,
+                    contentDescription = "Download ${item.title}",
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.5.sp,
+            ),
+            color = Color(0xFFEAEAF0),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun LiveLoadingSkeleton(modifier: Modifier = Modifier) {
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF070709))
+            .testTag("home_live_loading"),
+    ) {
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 10.6f)
+                    .background(Color(0xFF141012)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircularProgressIndicator(
+                        color = CrimsonPrimary,
+                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(32.dp),
+                    )
+                    Text(
+                        text = "Loading catalog…",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color(0xBBFFFFFF),
+                    )
+                }
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(3) { ShimmerPosterCard(modifier = Modifier.weight(1f)) }
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(3) { ShimmerPosterCard(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun LiveErrorState(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalCineBoxTokens.current
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF070709))
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 420.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(tokens.glassSurface)
+                .border(1.dp, tokens.glassBorder, RoundedCornerShape(24.dp))
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CloudOff,
+                contentDescription = "Unavailable",
+                tint = CrimsonPrimary,
+                modifier = Modifier.size(44.dp),
+            )
+            Text(
+                text = "Temporarily Unavailable",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xAAFFFFFF),
+                textAlign = TextAlign.Center,
+            )
+            Button(
+                onClick = onRetry,
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CrimsonPrimary,
+                    contentColor = Color.White,
+                ),
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("home_retry_live_button"),
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Retry")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThreeColumnPosterRow(
+    rowItems: List<MediaEntity>,
+    uiState: CineBoxUiState,
+    onMediaClick: (MediaEntity) -> Unit,
+    onQuickDownload: (MediaEntity) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        for (i in 0 until 3) {
+            val item = rowItems.getOrNull(i)
+            if (item != null) {
+                PosterMediaCard(
+                    item = item,
+                    download = uiState.downloadFor(item.id),
+                    onClick = { onMediaClick(item) },
+                    onQuickDownloadClick = { onQuickDownload(item) },
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsList(
+    query: String,
+    isSearching: Boolean,
+    error: String?,
+    results: List<MediaEntity>,
+    uiState: CineBoxUiState,
+    onMediaClick: (MediaEntity) -> Unit,
+    onQuickDownload: (MediaEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFF070709))
+            .testTag("search_results_list"),
+    ) {
+        item {
+            Text(
+                text = if (isSearching) "Searching for \"$query\"…"
+                else "Results for \"$query\" (${results.size})",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+            )
+        }
+        when {
+            isSearching -> {
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = CrimsonPrimary)
+                    }
+                }
+            }
+            !error.isNullOrBlank() -> {
+                item {
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(vertical = 24.dp),
+                    )
+                }
+            }
+            results.isEmpty() -> {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "No matching titles found",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Try searching another movie, series, or anime",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0x99FFFFFF),
+                        )
+                    }
+                }
+            }
+            else -> {
+                items(results, key = { "search_${it.id}" }) { item ->
+                    LatestUploadCard(
+                        item = item,
+                        download = uiState.downloadFor(item.id),
+                        onClick = { onMediaClick(item) },
+                        onQuickDownloadClick = { onQuickDownload(item) },
+                    )
+                }
+            }
+        }
+    }
+}

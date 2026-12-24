@@ -1,0 +1,6 @@
+{
+  "name": "MovieBox 2.0",
+  "description": "Movie, series, and anime discovery app with a red and black glassy interface, One UI themes, carousel banners, admin banner manager, and download progress tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
