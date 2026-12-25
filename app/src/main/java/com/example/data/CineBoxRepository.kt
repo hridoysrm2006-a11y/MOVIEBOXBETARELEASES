@@ -44,6 +44,14 @@ class CineBoxRepository(
 
     val watchlistedMedia: Flow<List<MediaEntity>> = dao.observeWatchlistedMedia()
 
+    suspend fun replaceRemoteMedia(items: List<MediaEntity>) {
+        dao.replaceRemoteMedia(items)
+    }
+
+    suspend fun replaceRemoteBanners(items: List<BannerEntity>) {
+        dao.replaceRemoteBanners(items)
+    }
+
     suspend fun clearDemoSeededData() {
         dao.deleteDemoMedia()
         dao.deleteDemoBanners()
