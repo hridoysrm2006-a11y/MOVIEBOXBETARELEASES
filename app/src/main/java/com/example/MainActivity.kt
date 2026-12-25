@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.BuildConfig
 import com.example.data.ContentType
 import com.example.ui.components.BottomNavFooter
 import com.example.ui.components.CineBoxNavigationRail
@@ -110,6 +114,15 @@ private fun CineBoxApp(
         ?: listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     val remoteAutoNext = playerConfig["autoNextEpisode"] as? Boolean ?: true
     val snackbarHostState = remember { SnackbarHostState() }
+    val activeRelease = uiState.remoteAdminData.activeRelease
+    var showUpdateDialog by remember { mutableStateOf(false) }
+
+    // A newer published release opens the update dialog on every fresh app launch.
+    LaunchedEffect(activeRelease?.versionCode) {
+        showUpdateDialog = activeRelease != null &&
+            activeRelease.versionCode > BuildConfig.VERSION_CODE.toLong() &&
+            activeRelease.downloadUrl.startsWith("https://")
+    }
 
     LaunchedEffect(uiState.toastMessage) {
         val message = uiState.toastMessage
@@ -482,5 +495,83 @@ private fun CineBoxApp(
         }
 
         else -> Unit
+    }
+
+    if (showUpdateDialog && activeRelease != null) {
+        val changelogItems = remember(activeRelease.id, activeRelease.changelog) {
+            activeRelease.changelog
+                .lines()
+                .map { it.trim().removePrefix("•").removePrefix("-").trim() }
+                .filter { it.isNotBlank() }
+                .take(6)
+                .ifEmpty { listOf("Bug fixes and performance improvements") }
+        }
+        AlertDialog(
+            onDismissRequest = { showUpdateDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "MovieBox Update",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "🚀 Update Now",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "A new version is available. Update to enjoy the latest features and improvements.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "What's New?",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    changelogItems.forEach { item ->
+                        Text(
+                            text = "✓  $item",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Text(
+                        text = "Your version: ${BuildConfig.VERSION_NAME}  •  Latest: ${activeRelease.versionName}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showUpdateDialog = false
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(activeRelease.downloadUrl)),
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Update Now")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showUpdateDialog = false },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
