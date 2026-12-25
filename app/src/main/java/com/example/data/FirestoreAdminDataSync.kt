@@ -61,7 +61,7 @@ data class RemoteAppConfig(
     val payload: Map<String, Any>,
 )
 
-data class RemoteBannerAction(
+data class RemoteStartupBanner(\n    val id: String,\n    val title: String,\n    val message: String,\n    val imageUrl: String,\n    val linkUrl: String,\n    val linkType: String,\n    val frequency: String,\n)\n\ndata class RemoteBannerAction(
     val bannerId: String,
     val linkUrl: String,
     val linkType: String,
@@ -77,7 +77,7 @@ data class RemoteAdminData(
     val homeSections: List<RemoteHomeSection> = emptyList(),
     val activeRelease: RemoteAppRelease? = null,
     val configs: List<RemoteAppConfig> = emptyList(),
-    val bannerActions: Map<String, RemoteBannerAction> = emptyMap(),
+    val bannerActions: Map<String, RemoteBannerAction> = emptyMap(),\n    val startupBanners: List<RemoteStartupBanner> = emptyList(),
     val syncError: String? = null,
 )
 
@@ -187,7 +187,8 @@ class FirestoreAdminDataSync(
             .whereEqualTo("enabled", true)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) { updateError(error.message); return@addSnapshotListener }
-                val actions = snapshot?.documents.orEmpty().associate { doc ->
+                val docs = snapshot?.documents.orEmpty()
+                val actions = docs.associate { doc ->
                     doc.id to RemoteBannerAction(
                         bannerId = doc.id,
                         linkUrl = doc.getString("linkUrl").orEmpty(),
@@ -198,7 +199,20 @@ class FirestoreAdminDataSync(
                         targetGroups = doc.getString("targetGroups") ?: "all",
                     )
                 }
-                update { it.copy(bannerActions = actions, syncError = null) }
+                val startup = docs.filter { (it.getString("placement") ?: "HOME_HERO") == "STARTUP_POPUP" }
+                    .mapNotNull { doc ->
+                        val title = doc.getString("title")?.trim().orEmpty()
+                        if (title.isBlank()) null else RemoteStartupBanner(
+                            id = doc.id,
+                            title = title,
+                            message = doc.getString("message").orEmpty(),
+                            imageUrl = doc.getString("imageUrl").orEmpty(),
+                            linkUrl = doc.getString("linkUrl").orEmpty(),
+                            linkType = doc.getString("linkType") ?: "NONE",
+                            frequency = doc.getString("frequency") ?: "ONCE_PER_DAY",
+                        )
+                    }.sortedByDescending { it.id }
+                update { it.copy(bannerActions = actions, startupBanners = startup, syncError = null) }
             }
     }
 
