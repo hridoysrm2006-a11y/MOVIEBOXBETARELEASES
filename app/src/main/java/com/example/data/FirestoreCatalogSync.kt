@@ -101,6 +101,8 @@ class FirestoreCatalogSync(
             sizeMb = 620f,
             isAdminAdded = true,
             remoteId = id,
+            language = getString("language").orEmpty(),
+            country = getString("country").orEmpty(),
             uploadedAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
         )
     }
