@@ -163,7 +163,11 @@ data class CineBoxUiState(
 
     val filteredMovies: List<MediaEntity>
         get() = if (selectedMovieGenre == "All") allMovies
-        else allMovies.filter { it.genre.equals(selectedMovieGenre, ignoreCase = true) }
+        else allMovies.filter {
+            it.genre.split(",").any { value -> value.trim().equals(selectedMovieGenre, ignoreCase = true) } ||
+                it.language.equals(selectedMovieGenre, ignoreCase = true) ||
+                it.country.equals(selectedMovieGenre, ignoreCase = true)
+        }
 
     val filteredAnime: List<MediaEntity>
         get() = if (selectedAnimeGenre == "All") allAnime
@@ -398,6 +402,12 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = CineBoxUiState(),
     )
+
+    override fun onCleared() {
+        firestoreCatalogSync?.stop()
+        firestoreAdminDataSync?.stop()
+        super.onCleared()
+    }
 
     fun selectTab(tab: MainTab) {
         _selectedTab.value = tab
