@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.net.Uri
+import android.os.Build
 import java.io.File
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -657,9 +658,17 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             _isCheckingUpdate.value = true
             _updateStatusMessage.value = "Checking for updates…"
-            delay(900L)
+            delay(250L)
+            val info = getApplication<Application>().packageManager
+                .getPackageInfo(getApplication<Application>().packageName, 0)
+            val installedCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+            val release = uiState.value.remoteAdminData.activeRelease
+            val msg = when {
+                release == null -> "No active update published yet"
+                release.versionCode > installedCode -> "Update available: v${release.versionName}"
+                else -> "You're up to date (v$currentVersion)"
+            }
             _isCheckingUpdate.value = false
-            val msg = "You're up to date (v$currentVersion)"
             _updateStatusMessage.value = msg
             showToast(msg)
         }
