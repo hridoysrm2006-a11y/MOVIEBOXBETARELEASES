@@ -73,6 +73,7 @@ class FirestoreCatalogSync(
             customImageUri = getString("posterUrl")?.takeIf { it.isNotBlank() },
             sizeMb = 840f,
             streamUrl = sources.firstOrNull().orEmpty(),
+            adminStreamSources = sources.joinToString("\n"),
             isAdminAdded = true,
             remoteId = id,
             language = getString("language").orEmpty(),
