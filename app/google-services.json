@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "865243397654",
+    "project_id": "moviebox-central",
+    "storage_bucket": "moviebox-central.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:865243397654:android:640ecf92a38edc0a7aff37",
+        "android_client_info": {
+          "package_name": "com.aistudio.cinebox.rqvmkt"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "865243397654-sk8mrdnutf6n1lbfe3eslsk4ud0t6r03.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB684FKujoD3ZEYLRhZ4PDsDpUCv4EgXSk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "865243397654-sk8mrdnutf6n1lbfe3eslsk4ud0t6r03.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:865243397654:android:b8906b7278953e2f7aff37",
+        "android_client_info": {
+          "package_name": "com.aistudio.movieboxadmin.kvrxqm"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "865243397654-sk8mrdnutf6n1lbfe3eslsk4ud0t6r03.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB684FKujoD3ZEYLRhZ4PDsDpUCv4EgXSk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "865243397654-sk8mrdnutf6n1lbfe3eslsk4ud0t6r03.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
