@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -78,7 +79,20 @@ private fun CineBoxApp(
 ) {
     val tokens = LocalCineBoxTokens.current
     val context = LocalContext.current
-    val appSettings = uiState.remoteAdminData.configs.firstOrNull { it.configType == "APP_SETTINGS" }?.payload.orEmpty()
+    val appSettingsDoc = uiState.remoteAdminData.configs.firstOrNull { it.configType == "APP_SETTINGS" }
+    val appSettings = appSettingsDoc?.payload.orEmpty()
+    var appliedDefaultTab by remember { mutableStateOf(false) }
+    LaunchedEffect(appSettingsDoc?.version) {
+        if (appSettingsDoc != null && !appliedDefaultTab) {
+            when ((appSettings["defaultHomeTab"] as? String).orEmpty().lowercase()) {
+                "movies" -> viewModel.selectTab(MainTab.MOVIES)
+                "anime" -> viewModel.selectTab(MainTab.ANIME)
+                "profile" -> viewModel.selectTab(MainTab.PROFILE)
+                else -> viewModel.selectTab(MainTab.HOME)
+            }
+            appliedDefaultTab = true
+        }
+    }
     val appName = (appSettings["appName"] as? String)?.takeIf { it.isNotBlank() } ?: "CineBox"
     val visibleTabsCsv = (appSettings["visibleTabsCsv"] as? String) ?: "Home,Movies,Series,Anime"
     val searchEnabled = appSettings["searchEnabled"] as? Boolean ?: true
