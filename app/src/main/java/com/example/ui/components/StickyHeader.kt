@@ -288,51 +288,6 @@ fun StickyCineBoxHeader(
             }
         }
 
-        // Bold Category Strip right under search bar (matching new design)
-        if (showCategoryTabs) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                topTabs.forEachIndexed { idx, label ->
-                    val canonical = if (label == "Trending") "Home" else label
-                    val isVisible = visibleTabs.isEmpty() || visibleTabs.any { it.equals(label, true) || it.equals(canonical, true) }
-                    if (isVisible) {
-                    val isActive = idx == selectedChipIndex
-                    Column(
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clickable { onCategoryTabClick(idx) }
-                            .padding(vertical = 4.dp)
-                            .testTag("top_tab_${label.lowercase()}"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontSize = if (isActive) 15.sp else 14.sp,
-                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
-                            ),
-                            color = if (isActive) Color.White else Color(0x99FFFFFF),
-                            maxLines = 1,
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(if (isActive) 22.dp else 0.dp)
-                                .height(2.5.dp)
-                                .clip(CircleShape)
-                                .background(if (isActive) CrimsonPrimary else Color.Transparent),
-                        )
-                    }
-                    }
-                }
-            }
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
