@@ -122,4 +122,20 @@ interface StreamApiService {
 
     @GET("api/v1/upcoming")
     suspend fun getUpcoming(): Response<ResponseBody>
+
+    // Sports data uses the existing Retrofit client, base URL and API-key interceptor.
+    @GET("api/v1/sports/matches")
+    suspend fun getSportsMatches(): Response<ResponseBody>
+
+    @GET("api/v1/sports/leagues")
+    suspend fun getSportsLeagues(): Response<ResponseBody>
+
+    @GET("api/v1/bottom-tabs")
+    suspend fun getBottomTabs(): Response<ResponseBody>
+
+    @GET("api/v1/app-info")
+    suspend fun getAppInfo(): Response<ResponseBody>
+
+    @GET("api/v1/status")
+    suspend fun getApiStatus(): Response<ResponseBody>
 }
