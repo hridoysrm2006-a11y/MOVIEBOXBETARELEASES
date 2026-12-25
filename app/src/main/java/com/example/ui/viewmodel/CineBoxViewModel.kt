@@ -532,14 +532,16 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
         val selectedRemoteEpisode = remoteEpisodes.firstOrNull {
             it.seasonNumber == season && it.episodeNumber == episode
         }
-        val initialDirect = selectedRemoteEpisode?.streamSources?.firstOrNull()
-            ?: if (season == 1 && episode == 1 && item.streamUrl.isNotBlank()) item.streamUrl else ""
-        val initialSources = selectedRemoteEpisode?.streamSources?.mapIndexed { index, url ->
-            StreamSourceOption(label = if (index == 0) "Admin Source" else "Admin Source ${index + 1}", url = url)
-        } ?: if (initialDirect.isNotBlank()) {
-            listOf(StreamSourceOption(label = "Direct", url = initialDirect))
-        } else {
-            emptyList()
+        val adminMovieSources = item.adminStreamSources.lines().map { it.trim() }
+            .filter { it.startsWith("http", true) }
+        val directUrls = selectedRemoteEpisode?.streamSources
+            ?: adminMovieSources.ifEmpty { listOfNotNull(item.streamUrl.takeIf { it.isNotBlank() }) }
+        val initialDirect = if (directUrls.isNotEmpty()) directUrls.first() else ""
+        val initialSources = directUrls.mapIndexed { index, url ->
+            StreamSourceOption(
+                label = if (selectedRemoteEpisode != null) "Episode Source ${index + 1}" else "Admin Source ${index + 1}",
+                url = url,
+            )
         }
         val remoteEpisodeCounts = remoteEpisodes.groupBy { it.seasonNumber }.mapValues { it.value.size }
         val remoteSeasonCount = remoteEpisodeCounts.keys.maxOrNull() ?: 1
@@ -713,16 +715,25 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
             showToast("Already downloaded. Open Downloads to play offline.")
             return
         }
-        val adminEpisodeUrl = item.remoteId?.let { seriesId ->
+        val adminEpisodeSources = item.remoteId?.let { seriesId ->
             uiState.value.remoteAdminData.episodesBySeries[seriesId]
                 ?.firstOrNull { it.seasonNumber == 1 && it.episodeNumber == 1 }
-                ?.streamSources?.firstOrNull()
+                ?.streamSources.orEmpty()
+        }.orEmpty()
+        val adminMovieSources = item.adminStreamSources.lines().map { it.trim() }
+            .filter { it.startsWith("http", true) }
+        val directDownloadSources = when {
+            adminMovieSources.isNotEmpty() -> adminMovieSources
+            adminEpisodeSources.isNotEmpty() -> adminEpisodeSources
+            item.streamUrl.startsWith("http", true) -> listOf(item.streamUrl)
+            else -> emptyList()
         }
-        val directDownloadUrl = item.streamUrl.takeIf { it.startsWith("http", true) } ?: adminEpisodeUrl
-        if (!directDownloadUrl.isNullOrBlank()) {
+        if (directDownloadSources.isNotEmpty()) {
             repository.startDownload(
                 item,
-                listOf(StreamSourceOption(label = "Admin M3U8", url = directDownloadUrl)),
+                directDownloadSources.mapIndexed { index, url ->
+                    StreamSourceOption(label = "Admin Source ${index + 1}", url = url)
+                },
             )
             showToast("Direct download started: ${item.title}")
             return
