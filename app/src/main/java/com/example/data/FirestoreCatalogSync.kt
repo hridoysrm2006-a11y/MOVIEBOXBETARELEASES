@@ -75,6 +75,8 @@ class FirestoreCatalogSync(
             streamUrl = sources.firstOrNull().orEmpty(),
             isAdminAdded = true,
             remoteId = id,
+            language = getString("language").orEmpty(),
+            country = getString("country").orEmpty(),
             uploadedAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
         )
     }
