@@ -77,6 +77,9 @@ class FirestoreCatalogSync(
             remoteId = id,
             language = getString("language").orEmpty(),
             country = getString("country").orEmpty(),
+            isFeatured = getBoolean("featured") ?: false,
+            isTrending = getBoolean("trending") ?: false,
+            isRecommended = getBoolean("recommended") ?: false,
             uploadedAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
         )
     }
