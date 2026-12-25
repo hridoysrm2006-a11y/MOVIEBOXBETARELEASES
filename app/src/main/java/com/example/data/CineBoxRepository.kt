@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import android.net.Uri
+import android.os.Environment
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -33,6 +34,29 @@ class CineBoxRepository(
     val profilePhotoUri = prefs.profilePhotoUri
 
     private val downloadJobs = ConcurrentHashMap<Int, Job>()
+
+    // App-owned Movies folder survives normal APK updates.
+    private fun offlineFolder(): File {
+        val base = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir
+        return File(base, "MovieBox").apply { mkdirs() }
+    }
+
+    init {
+        // Migrate existing completed downloads safely; delete the old file only after copy succeeds.
+        scope.launch(Dispatchers.IO) {
+            val targetFolder = offlineFolder()
+            dao.getCompletedDownloads().forEach { item ->
+                val old = item.localPath.takeIf { it.isNotBlank() }?.let(::File) ?: return@forEach
+                if (!old.isFile || old.parentFile == targetFolder) return@forEach
+                val destination = File(targetFolder, old.name)
+                runCatching {
+                    old.copyTo(destination, overwrite = true)
+                    dao.updateDownloadLocalPath(item.mediaId, destination.absolutePath)
+                    old.delete()
+                }
+            }
+        }
+    }
     private val downloadCalls = ConcurrentHashMap<Int, Call>()
     private val downloadClient = OkHttpClient.Builder()
         .connectTimeout(25, TimeUnit.SECONDS)
@@ -201,7 +225,7 @@ class CineBoxRepository(
         entry: DownloadEntity,
         sources: List<com.example.data.api.StreamSourceOption>,
     ) {
-        val folder = File(context.filesDir, "offline_downloads").apply { mkdirs() }
+        val folder = offlineFolder()
         var lastError = "No valid full-length download source was available."
 
         for (source in sources.distinctBy { it.url }) {
