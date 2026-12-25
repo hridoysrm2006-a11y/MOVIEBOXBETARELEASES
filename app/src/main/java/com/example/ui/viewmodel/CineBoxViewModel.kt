@@ -9,6 +9,8 @@ import com.example.data.BannerEntity
 import com.example.data.CineBoxDatabase
 import com.example.data.CineBoxRepository
 import com.example.data.FirestoreCatalogSync
+import com.example.data.FirestoreAdminDataSync
+import com.example.data.RemoteAdminData
 import com.example.data.ContentType
 import com.example.data.DownloadEntity
 import com.example.data.DownloadStatus
@@ -105,6 +107,7 @@ data class CineBoxUiState(
     val pagination: PaginationState = PaginationState(),
     val overlay: OverlayState = OverlayState.None,
     val toastMessage: String? = null,
+    val remoteAdminData: RemoteAdminData = RemoteAdminData(),
 ) {
     val latestThree: List<MediaEntity>
         get() = (liveLatest.ifEmpty { allMedia }).take(3)
@@ -206,6 +209,7 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
     private var searchJob: Job? = null
     private var resolveJob: Job? = null
     private var firestoreCatalogSync: FirestoreCatalogSync? = null
+    private var firestoreAdminDataSync: FirestoreAdminDataSync? = null
 
     init {
         val db = CineBoxDatabase.getInstance(application)
@@ -213,6 +217,7 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
         repository = CineBoxRepository(application, db.cineBoxDao(), prefs, viewModelScope)
         streamApi = StreamApiRepository(application)
         firestoreCatalogSync = FirestoreCatalogSync(repository, viewModelScope).also { it.start() }
+        firestoreAdminDataSync = FirestoreAdminDataSync(viewModelScope).also { it.start() }
         viewModelScope.launch {
             // Wipe any previously seeded demo items from local Room storage
             repository.clearDemoSeededData()
@@ -335,8 +340,11 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
     val uiState: StateFlow<CineBoxUiState> = combine(
         combine(localControls, searchFlow, _pagination) { c, s, p -> Triple(c, s, p) },
         combine(repoFlow, profileFlow) { r, pr -> r to pr },
-        combine(liveCatalogFlow, liveMetaFlow, _toastMessage) { lc, lm, toast -> Triple(lc, lm, toast) },
-    ) { (controls, search, pagination), (repo, profile), (live, meta, toast) ->
+        combine(liveCatalogFlow, liveMetaFlow, _toastMessage, firestoreAdminDataSync!!.state) { lc, lm, toast, remote -> LiveUiSnapshot(lc, lm, toast, remote) },
+    ) { (controls, search, pagination), (repo, profile), liveSnapshot ->
+        val live = liveSnapshot.catalog
+        val meta = liveSnapshot.meta
+        val toast = liveSnapshot.toast
         val savedIds = repo.watchlisted.map { it.id }.toSet()
         fun markSaved(list: List<MediaEntity>) = list.map {
             if (it.id in savedIds) it.copy(isWatchlisted = true) else it.copy(isWatchlisted = false)
@@ -382,6 +390,7 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
             pagination = pagination,
             overlay = controls.overlay,
             toastMessage = toast,
+            remoteAdminData = liveSnapshot.remote,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -918,6 +927,13 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
         val hasLoadedLive: Boolean,
         val stream: StreamResolutionState,
         val isInitializing: Boolean,
+    )
+
+    private data class LiveUiSnapshot(
+        val catalog: LiveCatalogSnapshot,
+        val meta: LiveMetaSnapshot,
+        val toast: String?,
+        val remote: RemoteAdminData,
     )
 
     private data class StreamResolutionState(
