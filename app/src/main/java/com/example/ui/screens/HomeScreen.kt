@@ -275,59 +275,6 @@ fun HomeScreen(
                 HomeCommunityBanners()
             }
 
-            // Quick access tiles: one-tap destinations instead of nested category menus.
-            item(key = "section_categories") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "Explore",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(categories.take(5), key = { it.title }) { cat ->
-                            Column(
-                                modifier = Modifier
-                                    .width(76.dp)
-                                    .clip(RoundedCornerShape(15.dp))
-                                    .background(Color(0xFF111014))
-                                    .border(1.dp, Color(0x66E50914), RoundedCornerShape(15.dp))
-                                    .clickable { onCategoryClick(cat.actionKey) }
-                                    .padding(vertical = 11.dp, horizontal = 5.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(7.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(cat.brush),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(cat.icon, fontSize = 21.sp)
-                                }
-                                Text(
-                                    text = cat.title,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                    ),
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             items(
                 items = uiState.remoteAdminData.inlineBanners,
                 key = { banner -> "admin_inline_${banner.id}" },
