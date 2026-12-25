@@ -146,34 +146,31 @@ fun HomeScreen(
         }
     }
 
-    val categories = remember {
-        listOf(
-            CategoryTile(
-                title = "Movies",
-                brush = Brush.linearGradient(listOf(Color(0xFF3A0C12), Color(0xFF140D10))),
-                actionKey = "movies",
-            ),
-            CategoryTile(
-                title = "Action",
-                brush = Brush.linearGradient(listOf(Color(0xFF1F1D24), Color(0xFF100E12))),
-                actionKey = "action",
-            ),
-            CategoryTile(
-                title = "Anime",
-                brush = Brush.linearGradient(listOf(Color(0xFF2B0E1D), Color(0xFF110A0E))),
-                actionKey = "anime",
-            ),
-            CategoryTile(
-                title = "Series",
-                brush = Brush.linearGradient(listOf(Color(0xFF281214), Color(0xFF110B0D))),
-                actionKey = "series",
-            ),
-            CategoryTile(
-                title = "Latest",
-                brush = Brush.linearGradient(listOf(Color(0xFF20181A), Color(0xFF0E0B0C))),
-                actionKey = "latest",
-            ),
-        )
+    val categories = remember(uiState.remoteAdminData.categories) {
+        val remote = uiState.remoteAdminData.categories
+        if (remote.isNotEmpty()) {
+            remote.mapIndexed { index, category ->
+                val palettes = listOf(
+                    listOf(Color(0xFF3A0C12), Color(0xFF140D10)),
+                    listOf(Color(0xFF1F1D24), Color(0xFF100E12)),
+                    listOf(Color(0xFF2B0E1D), Color(0xFF110A0E)),
+                    listOf(Color(0xFF281214), Color(0xFF110B0D)),
+                )
+                CategoryTile(
+                    title = category.name,
+                    brush = Brush.linearGradient(palettes[index % palettes.size]),
+                    actionKey = "remote:${category.categoryType}:${category.slug}",
+                )
+            }
+        } else {
+            listOf(
+                CategoryTile("Movies", Brush.linearGradient(listOf(Color(0xFF3A0C12), Color(0xFF140D10))), "movies"),
+                CategoryTile("Action", Brush.linearGradient(listOf(Color(0xFF1F1D24), Color(0xFF100E12))), "action"),
+                CategoryTile("Anime", Brush.linearGradient(listOf(Color(0xFF2B0E1D), Color(0xFF110A0E))), "anime"),
+                CategoryTile("Series", Brush.linearGradient(listOf(Color(0xFF281214), Color(0xFF110B0D))), "series"),
+                CategoryTile("Latest", Brush.linearGradient(listOf(Color(0xFF20181A), Color(0xFF0E0B0C))), "latest"),
+            )
+        }
     }
 
     Box(
