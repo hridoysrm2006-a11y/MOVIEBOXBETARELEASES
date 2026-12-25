@@ -16,16 +16,19 @@ interface CineBoxDao {
     @Query("SELECT * FROM media_items WHERE remoteId IS NOT NULL")
     suspend fun getRemoteMedia(): List<MediaEntity>
 
-    @Query("DELETE FROM media_items WHERE remoteId IS NOT NULL")
-    suspend fun deleteRemoteMedia()
+    @Query("SELECT * FROM media_items WHERE remoteId IS NOT NULL AND type = :type")
+    suspend fun getRemoteMediaByType(type: String): List<MediaEntity>
+
+    @Query("DELETE FROM media_items WHERE remoteId IS NOT NULL AND type = :type")
+    suspend fun deleteRemoteMediaByType(type: String)
 
     @Transaction
-    suspend fun replaceRemoteMedia(items: List<MediaEntity>) {
-        val existing = getRemoteMedia().associateBy { it.remoteId }
+    suspend fun replaceRemoteMediaType(type: String, items: List<MediaEntity>) {
+        val existing = getRemoteMediaByType(type).associateBy { it.remoteId }
         val preserved = items.map { item ->
             item.copy(isWatchlisted = existing[item.remoteId]?.isWatchlisted ?: item.isWatchlisted)
         }
-        deleteRemoteMedia()
+        deleteRemoteMediaByType(type)
         if (preserved.isNotEmpty()) insertMediaList(preserved)
     }
 
