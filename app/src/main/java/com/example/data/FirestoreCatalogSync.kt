@@ -27,7 +27,7 @@ class FirestoreCatalogSync(
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) return@addSnapshotListener
                 val items = snapshot.documents.mapNotNull { it.toMovieEntity() }
-                scope.launch { repository.replaceRemoteMedia(items + currentRemoteSeries()) }
+                scope.launch { repository.replaceRemoteMediaType(ContentType.MOVIE.name, items) }
             }
 
         listeners += firestore.collection("series")
@@ -35,10 +35,7 @@ class FirestoreCatalogSync(
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) return@addSnapshotListener
                 val series = snapshot.documents.mapNotNull { it.toSeriesEntity() }
-                scope.launch {
-                    val movies = currentRemoteMovies()
-                    repository.replaceRemoteMedia(movies + series)
-                }
+                scope.launch { repository.replaceRemoteMediaType(ContentType.SERIES.name, series) }
             }
 
         listeners += firestore.collection("banners")
@@ -55,16 +52,6 @@ class FirestoreCatalogSync(
         listeners.clear()
         started = false
     }
-
-    // The catalog listeners are independent. Keep the other content type while one refreshes.
-    private suspend fun currentRemoteMovies(): List<MediaEntity> =
-        repositoryRemoteMedia().filter { it.type == ContentType.MOVIE.name }
-
-    private suspend fun currentRemoteSeries(): List<MediaEntity> =
-        repositoryRemoteMedia().filter { it.type == ContentType.SERIES.name }
-
-    private suspend fun repositoryRemoteMedia(): List<MediaEntity> =
-        repository.remoteMediaSnapshot()
 
     private fun DocumentSnapshot.toMovieEntity(): MediaEntity? {
         val title = getString("title").orEmpty().trim()
@@ -136,7 +123,7 @@ class FirestoreCatalogSync(
     }
 
     private fun DocumentSnapshot.getStringList(field: String): List<String> =
-        get(field) as? List<*> ?: emptyList<String>()
+        (get(field) as? List<*>)?.filterIsInstance<String>() ?: emptyList()
 
     private fun stableId(documentId: String): Int =
         (documentId.hashCode() and 0x7fffffff).let { if (it == 0) 1 else it }
