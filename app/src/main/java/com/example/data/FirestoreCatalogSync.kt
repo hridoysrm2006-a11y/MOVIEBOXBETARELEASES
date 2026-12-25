@@ -104,6 +104,8 @@ class FirestoreCatalogSync(
     }
 
     private fun DocumentSnapshot.toBannerEntity(): BannerEntity? {
+        // Startup popups and inline notices are handled separately; only HOME_HERO belongs in the carousel.
+        if ((getString("placement") ?: "HOME_HERO") != "HOME_HERO") return null
         val title = getString("title").orEmpty().trim()
         if (title.isEmpty()) return null
         return BannerEntity(
