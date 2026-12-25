@@ -195,6 +195,7 @@ fun PlayerPageScreen(
     var showQualityMenu by remember { mutableStateOf(false) }
     var showSettingsMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showSeasonMenu by remember { mutableStateOf(false) }
 
     val shareTitle: () -> Unit = {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -1019,27 +1020,45 @@ fun PlayerPageScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Episodes • Season $selectedSeason",
+                                    text = "Episodes",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onBackground,
                                 )
-                                if (totalSeasons > 1) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        (1..totalSeasons.coerceAtMost(5)).forEach { se ->
-                                            val activeSe = se == selectedSeason
-                                            Box(
-                                                modifier = Modifier
-                                                    .minimumInteractiveComponentSize()
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(if (activeSe) CrimsonPrimary else tokens.glassSurface)
-                                                    .clickable { onSelectEpisode(se, 1) }
-                                                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Text(
-                                                    text = "S$se",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = if (activeSe) Color.White else MaterialTheme.colorScheme.onSurface,
+                                if (mediaItem.type != ContentType.MOVIE.name || totalSeasons > 1) {
+                                    Box {
+                                        Row(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(tokens.glassSurface)
+                                                .border(1.dp, tokens.glassBorder, RoundedCornerShape(10.dp))
+                                                .clickable { showSeasonMenu = true }
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text(
+                                                text = "Season $selectedSeason",
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = Color.White,
+                                            )
+                                            Text("⌄", color = CrimsonPrimary, style = MaterialTheme.typography.titleMedium)
+                                        }
+                                        DropdownMenu(
+                                            expanded = showSeasonMenu,
+                                            onDismissRequest = { showSeasonMenu = false },
+                                        ) {
+                                            (1..totalSeasons.coerceAtLeast(1)).forEach { season ->
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            text = "Season $season",
+                                                            fontWeight = if (season == selectedSeason) FontWeight.Bold else FontWeight.Normal,
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        showSeasonMenu = false
+                                                        if (season != selectedSeason) onSelectEpisode(season, 1)
+                                                    },
                                                 )
                                             }
                                         }
