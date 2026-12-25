@@ -225,7 +225,7 @@ fun HomeScreen(
                 .testTag("home_lazy_column"),
         ) {
             // 1. Edge-to-Edge Hero Banner Carousel (matching new MovieBox layout)
-            if (uiState.banners.isNotEmpty()) {
+            if (uiState.banners.isNotEmpty() && sectionEnabled("HERO_SLIDER")) {
                 item(key = "hero_banners") {
                     HeroBannerCarousel(
                         banners = uiState.banners,
