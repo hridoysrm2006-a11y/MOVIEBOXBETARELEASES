@@ -69,6 +69,8 @@ data class RemoteStartupBanner(
     val linkUrl: String,
     val linkType: String,
     val frequency: String,
+    val targetVersions: String,
+    val priority: Int,
 )
 
 data class RemoteBannerAction(
@@ -223,8 +225,10 @@ class FirestoreAdminDataSync(
                         linkUrl = doc.getString("linkUrl").orEmpty(),
                         linkType = doc.getString("linkType") ?: "NONE",
                         frequency = doc.getString("frequency") ?: "ONCE_PER_DAY",
+                        targetVersions = doc.getString("targetVersions") ?: "all",
+                        priority = (doc.getLong("priority") ?: 0L).toInt(),
                     )
-                }.sortedByDescending { it.id }
+                }.sortedByDescending { it.priority }
                 val startup = mapPlacement("STARTUP_POPUP")
                 val inline = mapPlacement("INLINE")
                 update { it.copy(bannerActions = actions, startupBanners = startup, inlineBanners = inline, syncError = null) }
