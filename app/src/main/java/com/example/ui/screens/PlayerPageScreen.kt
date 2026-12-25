@@ -148,6 +148,8 @@ fun PlayerPageScreen(
     selectedEpisode: Int,
     episodesInSeason: Int,
     bufferMs: Int = 15_000,
+    speedOptions: List<Float> = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f),
+    autoNextEpisode: Boolean = true,
     onSelectSource: (Int) -> Unit,
     onSelectEpisode: (season: Int, episode: Int) -> Unit,
     onRetryResolve: () -> Unit,
@@ -179,7 +181,7 @@ fun PlayerPageScreen(
 
     var controlsVisible by remember { mutableStateOf(true) }
     var isFullscreen by remember { mutableStateOf(false) }
-    var autoplayEnabled by remember { mutableStateOf(true) }
+    var autoplayEnabled by remember(mediaItem.id, autoNextEpisode) { mutableStateOf(autoNextEpisode) }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
 
@@ -596,7 +598,7 @@ fun PlayerPageScreen(
                                 expanded = showSettingsMenu,
                                 onDismissRequest = { showSettingsMenu = false },
                             ) {
-                                listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { spd ->
+                                speedOptions.forEach { spd ->
                                     DropdownMenuItem(
                                         text = {
                                             Text(
