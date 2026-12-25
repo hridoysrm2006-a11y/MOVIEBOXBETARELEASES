@@ -80,6 +80,15 @@ private fun CineBoxApp(
     val context = LocalContext.current
     val playerConfig = uiState.remoteAdminData.configs.firstOrNull { it.configType == "PLAYER" }?.payload.orEmpty()
     val remoteBufferMs = (playerConfig["bufferMs"] as? Number)?.toInt()?.coerceIn(3_000, 60_000) ?: 15_000
+    val remoteSpeedOptions = (playerConfig["speedOptions"] as? String)
+        ?.split(",")
+        ?.mapNotNull { it.trim().removeSuffix("x").toFloatOrNull() }
+        ?.filter { it in 0.25f..3.0f }
+        ?.distinct()
+        ?.take(10)
+        ?.ifEmpty { null }
+        ?: listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+    val remoteAutoNext = playerConfig["autoNextEpisode"] as? Boolean ?: true
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.toastMessage) {
@@ -119,6 +128,8 @@ private fun CineBoxApp(
                 selectedEpisode = videoOverlay.selectedEpisode,
                 episodesInSeason = episodesInSeason,
                 bufferMs = remoteBufferMs,
+                speedOptions = remoteSpeedOptions,
+                autoNextEpisode = remoteAutoNext,
                 onSelectSource = viewModel::selectPlayerSource,
                 onSelectEpisode = viewModel::selectPlayerEpisode,
                 onRetryResolve = { viewModel.retryResolveStream(activeItem) },
