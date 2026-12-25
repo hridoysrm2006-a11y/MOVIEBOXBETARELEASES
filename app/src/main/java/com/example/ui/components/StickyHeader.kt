@@ -84,7 +84,7 @@ fun StickyCineBoxHeader(
         label = "header_dl_progress",
     )
 
-    val topTabs = listOf("Trending", "Movies", "Series", "Anime")
+    val topTabs = listOf("Trending", "Movies", "Series", "Anime", "Sports")
     val visibleTabs = visibleTabsCsv.split(",").map { it.trim() }.filter { it.isNotBlank() }
 
     Column(
