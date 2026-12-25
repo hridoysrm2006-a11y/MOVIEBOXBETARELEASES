@@ -370,6 +370,7 @@ private fun CineBoxApp(
                                             }
                                             key == "anime" -> viewModel.selectTab(MainTab.ANIME)
                                             key == "series" -> viewModel.openOverlay(OverlayState.SeeMore("Series", ContentType.SERIES))
+                                            key == "sports" -> viewModel.selectTab(MainTab.SPORTS)
                                             key == "latest" -> viewModel.openOverlay(OverlayState.SeeMore("New Releases", null))
                                         }
                                     },
