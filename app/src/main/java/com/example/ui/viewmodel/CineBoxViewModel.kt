@@ -673,7 +673,7 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
             delay(250L)
             val info = getApplication<Application>().packageManager
                 .getPackageInfo(getApplication<Application>().packageName, 0)
-            val installedCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+            @Suppress("DEPRECATION")\n            val legacyVersionCode = info.versionCode.toLong()\n            val installedCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else legacyVersionCode
             val release = uiState.value.remoteAdminData.activeRelease
             val msg = when {
                 release == null -> "No active update published yet"
