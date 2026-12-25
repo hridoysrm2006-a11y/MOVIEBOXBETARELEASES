@@ -47,6 +47,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MediaDetailSheet
 import com.example.ui.screens.PlayerPageScreen
 import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.SportsScreen
 import com.example.ui.screens.SavedSheet
 import com.example.ui.screens.VideoPlayerScreen
 import com.example.ui.theme.CineBoxTheme
@@ -199,6 +200,7 @@ private fun CineBoxApp(
                     seeMoreOverlay?.filterType == ContentType.SERIES -> 2
                     uiState.selectedTab == MainTab.MOVIES -> 1
                     uiState.selectedTab == MainTab.ANIME -> 3
+                    uiState.selectedTab == MainTab.SPORTS -> 4
                     else -> 0
                 }
                 StickyCineBoxHeader(
@@ -225,6 +227,10 @@ private fun CineBoxApp(
                             3 -> {
                                 viewModel.closeOverlay()
                                 viewModel.selectTab(MainTab.ANIME)
+                            }
+                            4 -> {
+                                viewModel.closeOverlay()
+                                viewModel.selectTab(MainTab.SPORTS)
                             }
                         }
                     },
@@ -387,6 +393,8 @@ private fun CineBoxApp(
                                     onMediaClick = { viewModel.playMediaDirectly(it) },
                                     onQuickDownload = { viewModel.startDownload(it) },
                                 )
+
+                                MainTab.SPORTS -> SportsScreen()
 
                                 MainTab.PROFILE -> ProfileScreen(
                                     uiState = uiState,
