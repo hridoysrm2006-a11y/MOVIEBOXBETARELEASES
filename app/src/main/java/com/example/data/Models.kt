@@ -44,6 +44,9 @@ data class MediaEntity(
     val remoteId: String? = null,
     val language: String = "",
     val country: String = "",
+    val isFeatured: Boolean = false,
+    val isTrending: Boolean = false,
+    val isRecommended: Boolean = false,
     val uploadedAt: Long = System.currentTimeMillis(),
 )
 
