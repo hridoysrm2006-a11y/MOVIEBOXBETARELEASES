@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.BannerEntity
 import com.example.data.CineBoxDatabase
 import com.example.data.CineBoxRepository
+import com.example.data.FirestoreCatalogSync
 import com.example.data.ContentType
 import com.example.data.DownloadEntity
 import com.example.data.DownloadStatus
@@ -204,12 +205,14 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
 
     private var searchJob: Job? = null
     private var resolveJob: Job? = null
+    private var firestoreCatalogSync: FirestoreCatalogSync? = null
 
     init {
         val db = CineBoxDatabase.getInstance(application)
         val prefs = ThemePreferences(application)
         repository = CineBoxRepository(application, db.cineBoxDao(), prefs, viewModelScope)
         streamApi = StreamApiRepository(application)
+        firestoreCatalogSync = FirestoreCatalogSync(repository, viewModelScope).also { it.start() }
         viewModelScope.launch {
             // Wipe any previously seeded demo items from local Room storage
             repository.clearDemoSeededData()
