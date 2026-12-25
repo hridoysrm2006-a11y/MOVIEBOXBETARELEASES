@@ -662,6 +662,14 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
             showToast("Already downloaded. Open Downloads to play offline.")
             return
         }
+        if (item.streamUrl.startsWith("http", ignoreCase = true)) {
+            repository.startDownload(
+                item,
+                listOf(StreamSourceOption(label = "Admin M3U8", url = item.streamUrl)),
+            )
+            showToast("Direct download started: ${item.title}")
+            return
+        }
         showToast("Finding full download source for ${item.title}…")
         viewModelScope.launch {
             when (val result = streamApi.resolveStream(item, season = 1, episode = 1)) {
