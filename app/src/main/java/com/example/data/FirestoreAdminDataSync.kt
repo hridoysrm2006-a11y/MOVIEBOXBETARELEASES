@@ -89,6 +89,7 @@ data class RemoteAdminData(
     val configs: List<RemoteAppConfig> = emptyList(),
     val bannerActions: Map<String, RemoteBannerAction> = emptyMap(),
     val startupBanners: List<RemoteStartupBanner> = emptyList(),
+    val inlineBanners: List<RemoteStartupBanner> = emptyList(),
     val syncError: String? = null,
 )
 
@@ -210,20 +211,23 @@ class FirestoreAdminDataSync(
                         targetGroups = doc.getString("targetGroups") ?: "all",
                     )
                 }
-                val startup = docs.filter { (it.getString("placement") ?: "HOME_HERO") == "STARTUP_POPUP" }
-                    .mapNotNull { doc ->
-                        val title = doc.getString("title")?.trim().orEmpty()
-                        if (title.isBlank()) null else RemoteStartupBanner(
-                            id = doc.id,
-                            title = title,
-                            message = doc.getString("message").orEmpty(),
-                            imageUrl = doc.getString("imageUrl").orEmpty(),
-                            linkUrl = doc.getString("linkUrl").orEmpty(),
-                            linkType = doc.getString("linkType") ?: "NONE",
-                            frequency = doc.getString("frequency") ?: "ONCE_PER_DAY",
-                        )
-                    }.sortedByDescending { it.id }
-                update { it.copy(bannerActions = actions, startupBanners = startup, syncError = null) }
+                fun mapPlacement(placement: String) = docs.filter {
+                    (it.getString("placement") ?: "HOME_HERO") == placement
+                }.mapNotNull { doc ->
+                    val title = doc.getString("title")?.trim().orEmpty()
+                    if (title.isBlank()) null else RemoteStartupBanner(
+                        id = doc.id,
+                        title = title,
+                        message = doc.getString("message").orEmpty(),
+                        imageUrl = doc.getString("imageUrl").orEmpty(),
+                        linkUrl = doc.getString("linkUrl").orEmpty(),
+                        linkType = doc.getString("linkType") ?: "NONE",
+                        frequency = doc.getString("frequency") ?: "ONCE_PER_DAY",
+                    )
+                }.sortedByDescending { it.id }
+                val startup = mapPlacement("STARTUP_POPUP")
+                val inline = mapPlacement("INLINE")
+                update { it.copy(bannerActions = actions, startupBanners = startup, inlineBanners = inline, syncError = null) }
             }
     }
 
