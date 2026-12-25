@@ -71,6 +71,9 @@ fun StickyCineBoxHeader(
     selectedChipIndex: Int = 0,
     showCategoryTabs: Boolean = true,
     onCategoryTabClick: (Int) -> Unit = {},
+    visibleTabsCsv: String = "Home,Movies,Series,Anime",
+    searchEnabled: Boolean = true,
+    appName: String = "CineBox",
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalCineBoxTokens.current
@@ -82,6 +85,7 @@ fun StickyCineBoxHeader(
     )
 
     val topTabs = listOf("Trending", "Movies", "Series", "Anime")
+    val visibleTabs = visibleTabsCsv.split(",").map { it.trim() }.filter { it.isNotBlank() }
 
     Column(
         modifier = modifier
@@ -130,7 +134,8 @@ fun StickyCineBoxHeader(
                 }
             }
 
-            // Center: Sleek Pill Search Bar (matching reference layout)
+            // Center: Search field or remotely configured app title.
+            if (searchEnabled) {
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -192,6 +197,12 @@ fun StickyCineBoxHeader(
                             modifier = Modifier.size(18.dp),
                         )
                     }
+                }
+            }
+
+            } else {
+                Box(modifier = Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(appName, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -287,6 +298,9 @@ fun StickyCineBoxHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 topTabs.forEachIndexed { idx, label ->
+                    val canonical = if (label == "Trending") "Home" else label
+                    val isVisible = visibleTabs.isEmpty() || visibleTabs.any { it.equals(label, true) || it.equals(canonical, true) }
+                    if (isVisible) {
                     val isActive = idx == selectedChipIndex
                     Column(
                         modifier = Modifier
@@ -313,6 +327,7 @@ fun StickyCineBoxHeader(
                                 .clip(CircleShape)
                                 .background(if (isActive) CrimsonPrimary else Color.Transparent),
                         )
+                    }
                     }
                 }
             }
