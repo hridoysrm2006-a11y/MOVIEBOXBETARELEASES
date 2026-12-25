@@ -834,7 +834,7 @@ fun PlayerPageScreen(
                 playerBox(
                     Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 9.4f),
+                        .aspectRatio(16f / 10.6f),
                 )
             }
 
