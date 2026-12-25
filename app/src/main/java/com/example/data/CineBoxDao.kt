@@ -118,6 +118,9 @@ interface CineBoxDao {
         errorMessage: String?,
     )
 
+    @Query("UPDATE downloads SET localPath = :localPath WHERE mediaId = :mediaId")
+    suspend fun updateDownloadLocalPath(mediaId: Int, localPath: String)
+
     @Query("DELETE FROM downloads WHERE mediaId = :mediaId")
     suspend fun deleteDownload(mediaId: Int)
 
