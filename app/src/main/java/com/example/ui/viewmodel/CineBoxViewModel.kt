@@ -505,12 +505,21 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
      */
     fun playMediaDirectly(item: MediaEntity, season: Int = 1, episode: Int = 1) {
         resolveJob?.cancel()
-        val initialDirect = if (season == 1 && episode == 1 && item.streamUrl.isNotBlank()) item.streamUrl else ""
-        val initialSources = if (initialDirect.isNotBlank()) {
+        val remoteEpisodes = item.remoteId?.let { uiState.value.remoteAdminData.episodesBySeries[it] }.orEmpty()
+        val selectedRemoteEpisode = remoteEpisodes.firstOrNull {
+            it.seasonNumber == season && it.episodeNumber == episode
+        }
+        val initialDirect = selectedRemoteEpisode?.streamSources?.firstOrNull()
+            ?: if (season == 1 && episode == 1 && item.streamUrl.isNotBlank()) item.streamUrl else ""
+        val initialSources = selectedRemoteEpisode?.streamSources?.mapIndexed { index, url ->
+            StreamSourceOption(label = if (index == 0) "Admin Source" else "Admin Source ${index + 1}", url = url)
+        } ?: if (initialDirect.isNotBlank()) {
             listOf(StreamSourceOption(label = "Direct", url = initialDirect))
         } else {
             emptyList()
         }
+        val remoteEpisodeCounts = remoteEpisodes.groupBy { it.seasonNumber }.mapValues { it.value.size }
+        val remoteSeasonCount = remoteEpisodeCounts.keys.maxOrNull() ?: 1
         val prev = (_overlay.value as? OverlayState.VideoPlayer)?.takeIf { it.mediaId == item.id }
         _overlay.value = OverlayState.VideoPlayer(
             title = item.title,
@@ -522,10 +531,10 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
             sources = initialSources,
             activeSourceIndex = 0,
             descriptionOverride = prev?.descriptionOverride,
-            totalSeasons = prev?.totalSeasons ?: 1,
+            totalSeasons = if (remoteEpisodes.isNotEmpty()) remoteSeasonCount else (prev?.totalSeasons ?: 1),
             selectedSeason = season,
             selectedEpisode = episode,
-            episodeCountBySeason = prev?.episodeCountBySeason ?: emptyMap(),
+            episodeCountBySeason = if (remoteEpisodeCounts.isNotEmpty()) remoteEpisodeCounts else (prev?.episodeCountBySeason ?: emptyMap()),
         )
 
         if (initialDirect.isNotBlank()) return
@@ -671,10 +680,16 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
             showToast("Already downloaded. Open Downloads to play offline.")
             return
         }
-        if (item.streamUrl.startsWith("http", ignoreCase = true)) {
+        val adminEpisodeUrl = item.remoteId?.let { seriesId ->
+            uiState.value.remoteAdminData.episodesBySeries[seriesId]
+                ?.firstOrNull { it.seasonNumber == 1 && it.episodeNumber == 1 }
+                ?.streamSources?.firstOrNull()
+        }
+        val directDownloadUrl = item.streamUrl.takeIf { it.startsWith("http", true) } ?: adminEpisodeUrl
+        if (!directDownloadUrl.isNullOrBlank()) {
             repository.startDownload(
                 item,
-                listOf(StreamSourceOption(label = "Admin M3U8", url = item.streamUrl)),
+                listOf(StreamSourceOption(label = "Admin M3U8", url = directDownloadUrl)),
             )
             showToast("Direct download started: ${item.title}")
             return
