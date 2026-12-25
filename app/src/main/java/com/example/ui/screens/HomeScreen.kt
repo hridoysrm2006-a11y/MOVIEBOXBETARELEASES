@@ -381,9 +381,10 @@ fun HomeScreen(
                 ) { section ->
                     val shelfItems = when (section.sectionType) {
                         "LATEST_MOVIES" -> uiState.liveLatest
-                        "POPULAR_MOVIES" -> uiState.allMovies
-                        "TRENDING_MOVIES", "TOP_RATED" -> uiState.allMedia.sortedByDescending { it.rating }
-                        "RECOMMENDED" -> uiState.allMedia.filter { it.rating >= 8.0f }
+                        "POPULAR_MOVIES" -> uiState.allMovies.sortedByDescending { it.isFeatured }
+                        "TRENDING_MOVIES" -> uiState.allMedia.filter { it.isTrending }.ifEmpty { uiState.allMedia.sortedByDescending { it.rating } }
+                        "TOP_RATED" -> uiState.allMedia.sortedByDescending { it.rating }
+                        "RECOMMENDED" -> uiState.allMedia.filter { it.isRecommended }.ifEmpty { uiState.allMedia.filter { it.rating >= 8.0f } }
                         "LATEST_SERIES" -> uiState.allSeries
                         "CONTINUE_WATCHING" -> uiState.watchlistedItems
                         "CUSTOM" -> {
