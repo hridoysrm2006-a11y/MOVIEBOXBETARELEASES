@@ -109,6 +109,7 @@ object StreamFormatHelper {
     fun buildExoPlayer(
         context: Context,
         headers: Map<String, String> = emptyMap(),
+        bufferMs: Int = 15_000,
     ): Pair<ExoPlayer, DefaultTrackSelector> {
         val userAgent = headers.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value
             ?: "MovieBox2.0/1.0 (Android; Media3-1.5.1)"
@@ -137,10 +138,12 @@ object StreamFormatHelper {
         }
 
         // Fast-start buffer: begin playback after 0.8s buffered while keeping 90s ahead smoothly
+        val minBufferMs = bufferMs.coerceIn(3_000, 60_000)
+        val maxBufferMs = (minBufferMs * 6).coerceIn(30_000, 180_000)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 15_000,
-                /* maxBufferMs = */ 90_000,
+                /* minBufferMs = */ minBufferMs,
+                /* maxBufferMs = */ maxBufferMs,
                 /* bufferForPlaybackMs = */ 800,
                 /* bufferForPlaybackAfterRebufferMs = */ 2_000,
             )
