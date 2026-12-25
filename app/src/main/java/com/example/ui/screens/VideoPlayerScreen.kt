@@ -107,6 +107,7 @@ fun VideoPlayerScreen(
     resolveError: String? = null,
     onRetryResolve: (() -> Unit)? = null,
     onClose: () -> Unit,
+    startInLandscape: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -137,7 +138,14 @@ fun VideoPlayerScreen(
 
     var controlsVisible by remember { mutableStateOf(true) }
     var isLocked by remember { mutableStateOf(false) }
-    var isLandscape by remember { mutableStateOf(false) }
+    var isLandscape by remember(startInLandscape) { mutableStateOf(startInLandscape) }
+
+    LaunchedEffect(startInLandscape) {
+        if (startInLandscape) {
+            isLandscape = true
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
 
