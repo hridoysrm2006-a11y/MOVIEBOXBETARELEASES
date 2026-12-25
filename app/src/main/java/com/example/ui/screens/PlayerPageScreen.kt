@@ -147,6 +147,7 @@ fun PlayerPageScreen(
     selectedSeason: Int,
     selectedEpisode: Int,
     episodesInSeason: Int,
+    bufferMs: Int = 15_000,
     onSelectSource: (Int) -> Unit,
     onSelectEpisode: (season: Int, episode: Int) -> Unit,
     onRetryResolve: () -> Unit,
@@ -164,8 +165,8 @@ fun PlayerPageScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val tokens = LocalCineBoxTokens.current
 
-    val (exoPlayer, trackSelector) = remember(streamHeaders) {
-        StreamFormatHelper.buildExoPlayer(context, streamHeaders)
+    val (exoPlayer, trackSelector) = remember(streamHeaders, bufferMs) {
+        StreamFormatHelper.buildExoPlayer(context, streamHeaders, bufferMs)
     }
 
     var isPlaying by remember { mutableStateOf(true) }
