@@ -41,6 +41,7 @@ data class MediaEntity(
     val streamUrl: String = "",
     val isWatchlisted: Boolean = false,
     val isAdminAdded: Boolean = false,
+    val remoteId: String? = null,
     val uploadedAt: Long = System.currentTimeMillis(),
 )
 
@@ -58,6 +59,7 @@ data class BannerEntity(
     val cropIndex: Int = 0,
     val rating: Float = 8.9f,
     val isAdminAdded: Boolean = false,
+    val remoteId: String? = null,
     val sortOrder: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
 )
