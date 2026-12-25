@@ -505,6 +505,18 @@ class CineBoxViewModel(application: Application) : AndroidViewModel(application)
      * and /api/v1/details in parallel, and auto-plays as soon as the stream URL arrives.
      */
     fun playMediaDirectly(item: MediaEntity, season: Int = 1, episode: Int = 1) {
+        val maintenance = uiState.value.remoteAdminData.configs.firstOrNull { it.id == "maintenance_config" }?.payload.orEmpty()
+        val maintenanceMode = maintenance["maintenanceMode"] as? Boolean ?: false
+        val emergencyLock = maintenance["emergencyLock"] as? Boolean ?: false
+        val playbackDisabled = maintenance["playbackDisabled"] as? Boolean ?: false
+        if (playbackDisabled || (maintenanceMode && emergencyLock)) {
+            val notice = (maintenance["emergencyNotice"] as? String)
+                ?.takeIf { it.isNotBlank() }
+                ?: (maintenance["message"] as? String)?.takeIf { it.isNotBlank() }
+                ?: "Playback is temporarily unavailable."
+            showToast(notice)
+            return
+        }
         resolveJob?.cancel()
         val remoteEpisodes = item.remoteId?.let { uiState.value.remoteAdminData.episodesBySeries[it] }.orEmpty()
         val selectedRemoteEpisode = remoteEpisodes.firstOrNull {
