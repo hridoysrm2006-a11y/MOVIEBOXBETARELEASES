@@ -87,7 +87,8 @@ data class RemoteAdminData(
     val homeSections: List<RemoteHomeSection> = emptyList(),
     val activeRelease: RemoteAppRelease? = null,
     val configs: List<RemoteAppConfig> = emptyList(),
-    val bannerActions: Map<String, RemoteBannerAction> = emptyMap(),\n    val startupBanners: List<RemoteStartupBanner> = emptyList(),
+    val bannerActions: Map<String, RemoteBannerAction> = emptyMap(),
+    val startupBanners: List<RemoteStartupBanner> = emptyList(),
     val syncError: String? = null,
 )
 
