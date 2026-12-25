@@ -136,12 +136,12 @@ fun HomeScreen(
         return
     }
 
-    if (uiState.isInitializing && uiState.allMedia.isEmpty() && uiState.banners.isEmpty()) {
+    if (uiState.isInitializing && uiState.allMedia.isEmpty() && uiState.banners.isEmpty() && uiState.remoteAdminData.inlineBanners.isEmpty() && uiState.remoteAdminData.startupBanners.isEmpty()) {
         LiveLoadingSkeleton(modifier = modifier)
         return
     }
 
-    if (uiState.allMedia.isEmpty() && uiState.banners.isEmpty()) {
+    if (uiState.allMedia.isEmpty() && uiState.banners.isEmpty() && uiState.remoteAdminData.inlineBanners.isEmpty() && uiState.remoteAdminData.startupBanners.isEmpty()) {
         LiveErrorState(
             message = uiState.liveApiError ?: "No titles available right now.",
             onRetry = onRetryLiveFetch,
