@@ -47,6 +47,7 @@ data class MediaEntity(
     val isFeatured: Boolean = false,
     val isTrending: Boolean = false,
     val isRecommended: Boolean = false,
+    val adminStreamSources: String = "",
     val uploadedAt: Long = System.currentTimeMillis(),
 )
 
