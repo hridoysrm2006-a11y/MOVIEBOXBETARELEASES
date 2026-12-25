@@ -282,80 +282,116 @@ fun HomeScreen(
                 }
             }
 
-            // 3. New Releases / Last Uploaded horizontal poster shelf
-            if (uiState.liveLatest.isNotEmpty() && sectionEnabled("LATEST_MOVIES")) {
-                item(key = "section_latest_shelf") {
-                    HorizontalPosterShelf(
-                        title = sectionTitle("LATEST_MOVIES", "New Releases"),
-                        items = uiState.liveLatest.take(12),
-                        downloadLookup = uiState::downloadFor,
-                        onMoreClick = onSeeMoreLatest,
-                        onItemClick = onMediaClick,
-                        onQuickDownload = onQuickDownload,
-                        showNewBadge = true,
-                    )
+            if (managedSections.isEmpty()) {
+                // Default shelves remain the fallback until Admin publishes custom Home Sections.
+                if (uiState.liveLatest.isNotEmpty()) {
+                    item(key = "section_latest_shelf") {
+                        HorizontalPosterShelf(
+                            title = "New Releases",
+                            items = uiState.liveLatest.take(12),
+                            downloadLookup = uiState::downloadFor,
+                            onMoreClick = onSeeMoreLatest,
+                            onItemClick = onMediaClick,
+                            onQuickDownload = onQuickDownload,
+                            showNewBadge = true,
+                        )
+                    }
                 }
-            }
-
-            // 4. Movies horizontal poster shelf
-            if (uiState.allMovies.isNotEmpty() && sectionEnabled("POPULAR_MOVIES")) {
-                item(key = "section_movies_shelf") {
-                    HorizontalPosterShelf(
-                        title = sectionTitle("POPULAR_MOVIES", "Movies"),
-                        items = uiState.allMovies.take(12),
-                        downloadLookup = uiState::downloadFor,
-                        onMoreClick = onSeeMoreMovies,
-                        onItemClick = onMediaClick,
-                        onQuickDownload = onQuickDownload,
-                    )
+                if (uiState.allMovies.isNotEmpty()) {
+                    item(key = "section_movies_shelf") {
+                        HorizontalPosterShelf(
+                            title = "Movies",
+                            items = uiState.allMovies.take(12),
+                            downloadLookup = uiState::downloadFor,
+                            onMoreClick = onSeeMoreMovies,
+                            onItemClick = onMediaClick,
+                            onQuickDownload = onQuickDownload,
+                        )
+                    }
                 }
-            }
-
-            // 5. Series horizontal poster shelf
-            if (uiState.allSeries.isNotEmpty() && sectionEnabled("LATEST_SERIES")) {
-                item(key = "section_series_shelf") {
-                    HorizontalPosterShelf(
-                        title = sectionTitle("LATEST_SERIES", "Series"),
-                        items = uiState.allSeries.take(12),
-                        downloadLookup = uiState::downloadFor,
-                        onMoreClick = onSeeMoreSeries,
-                        onItemClick = onMediaClick,
-                        onQuickDownload = onQuickDownload,
-                    )
+                if (uiState.allSeries.isNotEmpty()) {
+                    item(key = "section_series_shelf") {
+                        HorizontalPosterShelf(
+                            title = "Series",
+                            items = uiState.allSeries.take(12),
+                            downloadLookup = uiState::downloadFor,
+                            onMoreClick = onSeeMoreSeries,
+                            onItemClick = onMediaClick,
+                            onQuickDownload = onQuickDownload,
+                        )
+                    }
                 }
-            }
-
-            // 6. Anime horizontal poster shelf
-            if (uiState.allAnime.isNotEmpty() && sectionEnabled("RECOMMENDED")) {
-                item(key = "section_anime_shelf") {
-                    HorizontalPosterShelf(
-                        title = sectionTitle("RECOMMENDED", "Anime"),
-                        items = uiState.allAnime.take(12),
-                        downloadLookup = uiState::downloadFor,
-                        onMoreClick = onSeeMoreAnime,
-                        onItemClick = onMediaClick,
-                        onQuickDownload = onQuickDownload,
-                    )
+                if (uiState.allAnime.isNotEmpty()) {
+                    item(key = "section_anime_shelf") {
+                        HorizontalPosterShelf(
+                            title = "Anime",
+                            items = uiState.allAnime.take(12),
+                            downloadLookup = uiState::downloadFor,
+                            onMoreClick = onSeeMoreAnime,
+                            onItemClick = onMediaClick,
+                            onQuickDownload = onQuickDownload,
+                        )
+                    }
                 }
-            }
-
-            // 7. More Trending lazy-loaded 3-column grid
-            if (trendingSlice.isNotEmpty() && sectionEnabled("TRENDING_MOVIES")) {
-                item(key = "section_trending_header") {
-                    ShelfHeader(title = sectionTitle("TRENDING_MOVIES", "More Trending"), onMoreClick = null)
+                if (trendingSlice.isNotEmpty()) {
+                    item(key = "section_trending_header") {
+                        ShelfHeader(title = "More Trending", onMoreClick = null)
+                    }
+                    val trendingRows = trendingSlice.chunked(3)
+                    items(
+                        items = trendingRows,
+                        key = { row -> "trending_row_${row.joinToString("_") { it.id.toString() }}" },
+                    ) { row ->
+                        ThreeColumnPosterRow(
+                            rowItems = row,
+                            uiState = uiState,
+                            onMediaClick = onMediaClick,
+                            onQuickDownload = onQuickDownload,
+                        )
+                    }
                 }
-
-                val trendingRows = trendingSlice.chunked(3)
+            } else {
+                // Admin-defined order, titles, visibility, and target filters drive the Home shelves.
                 items(
-                    items = trendingRows,
-                    key = { row -> "trending_row_${row.joinToString("_") { it.id.toString() }}" },
-                ) { row ->
-                    ThreeColumnPosterRow(
-                        rowItems = row,
-                        uiState = uiState,
-                        onMediaClick = onMediaClick,
-                        onQuickDownload = onQuickDownload,
-                    )
+                    items = managedSections,
+                    key = { section -> "admin_home_section_${section.id}" },
+                ) { section ->
+                    val shelfItems = when (section.sectionType) {
+                        "LATEST_MOVIES" -> uiState.liveLatest
+                        "POPULAR_MOVIES" -> uiState.allMovies
+                        "TRENDING_MOVIES", "TOP_RATED" -> uiState.allMedia.sortedByDescending { it.rating }
+                        "RECOMMENDED" -> uiState.allMedia.filter { it.rating >= 8.0f }
+                        "LATEST_SERIES" -> uiState.allSeries
+                        "CONTINUE_WATCHING" -> uiState.watchlistedItems
+                        "CUSTOM" -> {
+                            val filter = section.targetFilter.trim()
+                            if (filter.isBlank()) uiState.allMedia
+                            else uiState.allMedia.filter {
+                                it.title.contains(filter, ignoreCase = true) ||
+                                    it.genre.contains(filter, ignoreCase = true) ||
+                                    it.type.equals(filter, ignoreCase = true)
+                            }
+                        }
+                        else -> emptyList()
+                    }
+                    if (shelfItems.isNotEmpty()) {
+                        HorizontalPosterShelf(
+                            title = section.title,
+                            items = shelfItems.take(18),
+                            downloadLookup = uiState::downloadFor,
+                            onMoreClick = {
+                                when (section.sectionType) {
+                                    "LATEST_SERIES" -> onSeeMoreSeries()
+                                    "LATEST_MOVIES" -> onSeeMoreLatest()
+                                    "POPULAR_MOVIES", "TRENDING_MOVIES", "TOP_RATED" -> onSeeMoreMovies()
+                                    else -> onSeeMoreLatest()
+                                }
+                            },
+                            onItemClick = onMediaClick,
+                            onQuickDownload = onQuickDownload,
+                            showNewBadge = section.sectionType == "LATEST_MOVIES",
+                        )
+                    }
                 }
             }
 
