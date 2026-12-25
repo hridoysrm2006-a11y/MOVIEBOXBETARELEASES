@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MediaEntity::class, BannerEntity::class, DownloadEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class CineBoxDatabase : RoomDatabase() {
@@ -54,6 +54,12 @@ abstract class CineBoxDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE media_items ADD COLUMN adminStreamSources TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: CineBoxDatabase? = null
 
@@ -64,7 +70,7 @@ abstract class CineBoxDatabase : RoomDatabase() {
                     CineBoxDatabase::class.java,
                     "cinebox_database.db",
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
