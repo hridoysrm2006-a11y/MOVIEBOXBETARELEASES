@@ -86,7 +86,7 @@ private fun CineBoxApp(
         ?.filter { it in 0.25f..3.0f }
         ?.distinct()
         ?.take(10)
-        ?.ifEmpty { null }
+        ?.takeIf { it.isNotEmpty() }
         ?: listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     val remoteAutoNext = playerConfig["autoNextEpisode"] as? Boolean ?: true
     val snackbarHostState = remember { SnackbarHostState() }
