@@ -127,6 +127,13 @@ fun HomeScreen(
         return
     }
 
+    val maintenancePayload = uiState.remoteAdminData.configs
+        .firstOrNull { it.id == "maintenance_config" }?.payload.orEmpty()
+    val maintenanceEnabled = (maintenancePayload["maintenanceMode"] as? Boolean) == true
+    val maintenanceMessage = (maintenancePayload["emergencyNotice"] as? String)
+        ?.takeIf { it.isNotBlank() }
+        ?: (maintenancePayload["message"] as? String).orEmpty()
+
     val managedSections = uiState.remoteAdminData.homeSections
     fun sectionEnabled(type: String, defaultValue: Boolean = true): Boolean =
         if (managedSections.isEmpty()) defaultValue else managedSections.any { it.sectionType == type }
@@ -202,6 +209,27 @@ fun HomeScreen(
                         onBannerClick = onBannerClick,
                         onBannerDownloadClick = onBannerDownloadClick,
                     )
+                }
+            }
+
+            if (maintenanceEnabled) {
+                item(key = "admin_maintenance_notice") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFF3A2110))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text("Scheduled Maintenance", color = Color(0xFFFFC477), fontWeight = FontWeight.Bold)
+                        Text(
+                            maintenanceMessage.ifBlank { "The service is undergoing maintenance. Some features may be unavailable." },
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
 
