@@ -78,6 +78,8 @@ private fun CineBoxApp(
 ) {
     val tokens = LocalCineBoxTokens.current
     val context = LocalContext.current
+    val playerConfig = uiState.remoteAdminData.configs.firstOrNull { it.configType == "PLAYER" }?.payload.orEmpty()
+    val remoteBufferMs = (playerConfig["bufferMs"] as? Number)?.toInt()?.coerceIn(3_000, 60_000) ?: 15_000
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.toastMessage) {
@@ -116,6 +118,7 @@ private fun CineBoxApp(
                 selectedSeason = videoOverlay.selectedSeason,
                 selectedEpisode = videoOverlay.selectedEpisode,
                 episodesInSeason = episodesInSeason,
+                bufferMs = remoteBufferMs,
                 onSelectSource = viewModel::selectPlayerSource,
                 onSelectEpisode = viewModel::selectPlayerEpisode,
                 onRetryResolve = { viewModel.retryResolveStream(activeItem) },
