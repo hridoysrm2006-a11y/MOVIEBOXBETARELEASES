@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.BuildConfig
 import com.example.data.BannerEntity
 import com.example.data.DownloadEntity
 import com.example.data.DownloadStatus
@@ -113,7 +114,11 @@ fun HomeScreen(
     LaunchedEffect(uiState.remoteAdminData.startupBanners) {
         if (activeStartupBanner == null) {
             activeStartupBanner = uiState.remoteAdminData.startupBanners.firstOrNull { banner ->
-                when (banner.frequency) {
+                val versions = banner.targetVersions.split(",").map { it.trim() }.filter { it.isNotBlank() }
+                val versionMatches = versions.isEmpty() || versions.any {
+                    it.equals("all", true) || it == "*" || it == BuildConfig.VERSION_NAME || it == BuildConfig.VERSION_CODE.toString()
+                }
+                versionMatches && when (banner.frequency) {
                     "EVERY_LAUNCH" -> true
                     "ONCE_PER_SESSION" -> banner.id !in shownThisSession
                     else -> startupPrefs.getString("seen_${banner.id}", null) != todayKey
