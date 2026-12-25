@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -11,6 +12,22 @@ interface CineBoxDao {
     // --- Media ---
     @Query("SELECT * FROM media_items ORDER BY uploadedAt DESC, id DESC")
     fun observeAllMedia(): Flow<List<MediaEntity>>
+
+    @Query("SELECT * FROM media_items WHERE remoteId IS NOT NULL")
+    suspend fun getRemoteMedia(): List<MediaEntity>
+
+    @Query("DELETE FROM media_items WHERE remoteId IS NOT NULL")
+    suspend fun deleteRemoteMedia()
+
+    @Transaction
+    suspend fun replaceRemoteMedia(items: List<MediaEntity>) {
+        val existing = getRemoteMedia().associateBy { it.remoteId }
+        val preserved = items.map { item ->
+            item.copy(isWatchlisted = existing[item.remoteId]?.isWatchlisted ?: item.isWatchlisted)
+        }
+        deleteRemoteMedia()
+        if (preserved.isNotEmpty()) insertMediaList(preserved)
+    }
 
     @Query("SELECT COUNT(*) FROM media_items")
     suspend fun getMediaCount(): Int
@@ -40,14 +57,23 @@ interface CineBoxDao {
     @Query("SELECT * FROM banners ORDER BY isAdminAdded DESC, sortOrder ASC, createdAt DESC")
     fun observeAllBanners(): Flow<List<BannerEntity>>
 
+    @Query("DELETE FROM banners WHERE remoteId IS NOT NULL")
+    suspend fun deleteRemoteBanners()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertBanners(banners: List<BannerEntity>)
+
+    @Transaction
+    suspend fun replaceRemoteBanners(banners: List<BannerEntity>) {
+        deleteRemoteBanners()
+        if (banners.isNotEmpty()) insertBanners(banners)
+    }
+
     @Query("SELECT COUNT(*) FROM banners")
     suspend fun getBannerCount(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBanner(banner: BannerEntity): Long
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertBanners(banners: List<BannerEntity>)
 
     @Query("DELETE FROM banners WHERE id = :id")
     suspend fun deleteBannerById(id: Int)
