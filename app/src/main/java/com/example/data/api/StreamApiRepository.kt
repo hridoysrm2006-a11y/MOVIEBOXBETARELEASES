@@ -71,6 +71,28 @@ class StreamApiRepository(context: Context) {
         }.getOrNull()
     }
 
+    // Sports + utility calls deliberately reuse the same Retrofit instance and auth interceptor.
+    suspend fun fetchSportsMatches(): ApiResult<String> = fetchRawEndpoint("sports_matches") { it.getSportsMatches() }
+    suspend fun fetchSportsLeagues(): ApiResult<String> = fetchRawEndpoint("sports_leagues") { it.getSportsLeagues() }
+    suspend fun fetchBottomTabs(): ApiResult<String> = fetchRawEndpoint("bottom_tabs") { it.getBottomTabs() }
+    suspend fun fetchAppInfo(): ApiResult<String> = fetchRawEndpoint("app_info") { it.getAppInfo() }
+    suspend fun fetchApiStatus(): ApiResult<String> = fetchRawEndpoint("api_status") { it.getApiStatus() }
+
+    private suspend fun fetchRawEndpoint(
+        label: String,
+        call: suspend (StreamApiService) -> retrofit2.Response<okhttp3.ResponseBody>,
+    ): ApiResult<String> = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext ApiResult.Error("API is not configured.")
+        val service = api ?: return@withContext ApiResult.Error("API is not available.")
+        try {
+            val response = call(service)
+            if (!response.isSuccessful) ApiResult.Error(friendlyHttpError(response.code()), response.code())
+            else ApiResult.Success(response.body()?.string().orEmpty())
+        } catch (_: Exception) {
+            ApiResult.Error("Unable to load $label. Check your connection.")
+        }
+    }
+
     // Fast in-memory TTL cache + metadata ref map for near-instant stream catching
     private data class CacheEntry<T>(val value: T, val expiresAtMs: Long)
     private val homeCache = ConcurrentHashMap<String, CacheEntry<ParsedHomePayload>>()
