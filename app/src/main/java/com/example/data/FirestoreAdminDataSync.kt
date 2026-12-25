@@ -61,7 +61,17 @@ data class RemoteAppConfig(
     val payload: Map<String, Any>,
 )
 
-data class RemoteStartupBanner(\n    val id: String,\n    val title: String,\n    val message: String,\n    val imageUrl: String,\n    val linkUrl: String,\n    val linkType: String,\n    val frequency: String,\n)\n\ndata class RemoteBannerAction(
+data class RemoteStartupBanner(
+    val id: String,
+    val title: String,
+    val message: String,
+    val imageUrl: String,
+    val linkUrl: String,
+    val linkType: String,
+    val frequency: String,
+)
+
+data class RemoteBannerAction(
     val bannerId: String,
     val linkUrl: String,
     val linkType: String,
