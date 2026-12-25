@@ -8,6 +8,8 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+val githubBuildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
 android {
   namespace = "com.example"
   compileSdk = 36
@@ -16,8 +18,9 @@ android {
     applicationId = "com.aistudio.cinebox.rqvmkt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    // GitHub Actions run number increases automatically on every workflow run.
+    versionCode = githubBuildNumber
+    versionName = "1.0.$githubBuildNumber"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
