@@ -130,7 +130,7 @@ class FirestoreCatalogSync(
             rating = 8.9f,
             isAdminAdded = true,
             remoteId = id,
-            sortOrder = (getLong("priority") ?: 1L).toInt(),
+            sortOrder = 100 - (getLong("priority") ?: 1L).toInt().coerceIn(0, 100),
             createdAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
         )
     }
