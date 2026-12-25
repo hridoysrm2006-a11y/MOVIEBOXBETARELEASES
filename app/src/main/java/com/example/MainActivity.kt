@@ -78,6 +78,10 @@ private fun CineBoxApp(
 ) {
     val tokens = LocalCineBoxTokens.current
     val context = LocalContext.current
+    val appSettings = uiState.remoteAdminData.configs.firstOrNull { it.configType == "APP_SETTINGS" }?.payload.orEmpty()
+    val appName = (appSettings["appName"] as? String)?.takeIf { it.isNotBlank() } ?: "CineBox"
+    val visibleTabsCsv = (appSettings["visibleTabsCsv"] as? String) ?: "Home,Movies,Series,Anime"
+    val searchEnabled = appSettings["searchEnabled"] as? Boolean ?: true
     val playerConfig = uiState.remoteAdminData.configs.firstOrNull { it.configType == "PLAYER" }?.payload.orEmpty()
     val remoteBufferMs = (playerConfig["bufferMs"] as? Number)?.toInt()?.coerceIn(3_000, 60_000) ?: 15_000
     val remoteSpeedOptions = (playerConfig["speedOptions"] as? String)
@@ -189,6 +193,9 @@ private fun CineBoxApp(
                     averageProgressPercent = uiState.averageRunningProgress,
                     selectedChipIndex = topChipIndex,
                     showCategoryTabs = uiState.selectedTab != MainTab.PROFILE && uiState.searchQuery.isBlank(),
+                    visibleTabsCsv = visibleTabsCsv,
+                    searchEnabled = searchEnabled,
+                    appName = appName,
                     onCategoryTabClick = { idx ->
                         when (idx) {
                             0 -> {
