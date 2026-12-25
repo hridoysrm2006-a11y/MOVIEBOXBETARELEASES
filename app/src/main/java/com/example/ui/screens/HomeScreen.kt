@@ -127,6 +127,12 @@ fun HomeScreen(
         return
     }
 
+    val managedSections = uiState.remoteAdminData.homeSections
+    fun sectionEnabled(type: String, defaultValue: Boolean = true): Boolean =
+        if (managedSections.isEmpty()) defaultValue else managedSections.any { it.sectionType == type }
+    fun sectionTitle(type: String, fallback: String): String =
+        managedSections.firstOrNull { it.sectionType == type }?.title ?: fallback
+
     val listState = rememberLazyListState()
     val trendingSlice = uiState.trendingPool.take(uiState.pagination.visibleHomeTrending)
     val hasMoreTrending = trendingSlice.size < uiState.trendingPool.size
@@ -249,10 +255,10 @@ fun HomeScreen(
             }
 
             // 3. New Releases / Last Uploaded horizontal poster shelf
-            if (uiState.liveLatest.isNotEmpty()) {
+            if (uiState.liveLatest.isNotEmpty() && sectionEnabled("LATEST_MOVIES")) {
                 item(key = "section_latest_shelf") {
                     HorizontalPosterShelf(
-                        title = "New Releases",
+                        title = sectionTitle("LATEST_MOVIES", "New Releases"),
                         items = uiState.liveLatest.take(12),
                         downloadLookup = uiState::downloadFor,
                         onMoreClick = onSeeMoreLatest,
@@ -264,10 +270,10 @@ fun HomeScreen(
             }
 
             // 4. Movies horizontal poster shelf
-            if (uiState.allMovies.isNotEmpty()) {
+            if (uiState.allMovies.isNotEmpty() && sectionEnabled("POPULAR_MOVIES")) {
                 item(key = "section_movies_shelf") {
                     HorizontalPosterShelf(
-                        title = "Movies",
+                        title = sectionTitle("POPULAR_MOVIES", "Movies"),
                         items = uiState.allMovies.take(12),
                         downloadLookup = uiState::downloadFor,
                         onMoreClick = onSeeMoreMovies,
@@ -278,10 +284,10 @@ fun HomeScreen(
             }
 
             // 5. Series horizontal poster shelf
-            if (uiState.allSeries.isNotEmpty()) {
+            if (uiState.allSeries.isNotEmpty() && sectionEnabled("LATEST_SERIES")) {
                 item(key = "section_series_shelf") {
                     HorizontalPosterShelf(
-                        title = "Series",
+                        title = sectionTitle("LATEST_SERIES", "Series"),
                         items = uiState.allSeries.take(12),
                         downloadLookup = uiState::downloadFor,
                         onMoreClick = onSeeMoreSeries,
@@ -292,10 +298,10 @@ fun HomeScreen(
             }
 
             // 6. Anime horizontal poster shelf
-            if (uiState.allAnime.isNotEmpty()) {
+            if (uiState.allAnime.isNotEmpty() && sectionEnabled("RECOMMENDED")) {
                 item(key = "section_anime_shelf") {
                     HorizontalPosterShelf(
-                        title = "Anime",
+                        title = sectionTitle("RECOMMENDED", "Anime"),
                         items = uiState.allAnime.take(12),
                         downloadLookup = uiState::downloadFor,
                         onMoreClick = onSeeMoreAnime,
@@ -306,9 +312,9 @@ fun HomeScreen(
             }
 
             // 7. More Trending lazy-loaded 3-column grid
-            if (trendingSlice.isNotEmpty()) {
+            if (trendingSlice.isNotEmpty() && sectionEnabled("TRENDING_MOVIES")) {
                 item(key = "section_trending_header") {
-                    ShelfHeader(title = "More Trending", onMoreClick = null)
+                    ShelfHeader(title = sectionTitle("TRENDING_MOVIES", "More Trending"), onMoreClick = null)
                 }
 
                 val trendingRows = trendingSlice.chunked(3)
