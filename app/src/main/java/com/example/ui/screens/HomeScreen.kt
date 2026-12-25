@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +65,7 @@ import com.example.data.BannerEntity
 import com.example.data.DownloadEntity
 import com.example.data.DownloadStatus
 import com.example.data.MediaEntity
+import com.example.data.RemoteStartupBanner
 import com.example.ui.components.CinematicArtwork
 import com.example.ui.components.HeroBannerCarousel
 import com.example.ui.components.LatestUploadCard
@@ -74,6 +76,10 @@ import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.LocalCineBoxTokens
 import com.example.ui.viewmodel.CineBoxUiState
+import coil.compose.AsyncImage
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private data class CategoryTile(
     val title: String,
@@ -98,6 +104,23 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     var showFacebookPopup by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val startupPrefs = remember { context.getSharedPreferences("admin_startup_banners", 0) }
+    var shownThisSession by remember { mutableStateOf(setOf<String>()) }
+    var activeStartupBanner by remember { mutableStateOf<RemoteStartupBanner?>(null) }
+    val todayKey = remember { SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) }
+
+    LaunchedEffect(uiState.remoteAdminData.startupBanners) {
+        if (activeStartupBanner == null) {
+            activeStartupBanner = uiState.remoteAdminData.startupBanners.firstOrNull { banner ->
+                when (banner.frequency) {
+                    "EVERY_LAUNCH" -> true
+                    "ONCE_PER_SESSION" -> banner.id !in shownThisSession
+                    else -> startupPrefs.getString("seen_${banner.id}", null) != todayKey
+                }
+            }
+        }
+    }
 
     if (uiState.searchQuery.isNotBlank()) {
         SearchResultsList(
@@ -413,6 +436,79 @@ fun HomeScreen(
                     isLoading = uiState.pagination.isLoadingHome,
                     hasMore = hasMoreTrending,
                 )
+            }
+        }
+    }
+
+    activeStartupBanner?.let { banner ->
+        AdminStartupBannerDialog(
+            banner = banner,
+            onDismiss = {
+                when (banner.frequency) {
+                    "ONCE_PER_SESSION" -> shownThisSession = shownThisSession + banner.id
+                    "ONCE_PER_DAY" -> startupPrefs.edit().putString("seen_${banner.id}", todayKey).apply()
+                }
+                activeStartupBanner = null
+            },
+            onAction = {
+                when {
+                    banner.linkType == "EXTERNAL" && banner.linkUrl.startsWith("https://") -> {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(banner.linkUrl))) }
+                    }
+                    banner.linkType == "INTERNAL" -> {
+                        val target = uiState.allMedia.firstOrNull {
+                            it.remoteId == banner.linkUrl || it.title.equals(banner.linkUrl, ignoreCase = true)
+                        }
+                        if (target != null) onMediaClick(target)
+                    }
+                }
+                when (banner.frequency) {
+                    "ONCE_PER_SESSION" -> shownThisSession = shownThisSession + banner.id
+                    "ONCE_PER_DAY" -> startupPrefs.edit().putString("seen_${banner.id}", todayKey).apply()
+                }
+                activeStartupBanner = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun AdminStartupBannerDialog(
+    banner: RemoteStartupBanner,
+    onDismiss: () -> Unit,
+    onAction: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(Color(0xFF111114))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(22.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (banner.imageUrl.startsWith("https://")) {
+                AsyncImage(
+                    model = banner.imageUrl,
+                    contentDescription = banner.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)),
+                )
+            }
+            Text(banner.title, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (banner.message.isNotBlank()) {
+                Text(banner.message, color = Color(0xFFD5D5D8), style = MaterialTheme.typography.bodyMedium)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close") }
+                if (banner.linkType != "NONE" && banner.linkUrl.isNotBlank()) {
+                    Button(onClick = onAction) { Text("Open") }
+                }
             }
         }
     }
