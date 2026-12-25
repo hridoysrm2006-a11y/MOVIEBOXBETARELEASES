@@ -84,6 +84,7 @@ import java.util.Locale
 
 private data class CategoryTile(
     val title: String,
+    val icon: String,
     val brush: Brush,
     val actionKey: String,
 )
@@ -199,17 +200,25 @@ fun HomeScreen(
                 )
                 CategoryTile(
                     title = category.name,
+                    icon = when {
+                        category.name.contains("movie", true) -> "🎬"
+                        category.name.contains("series", true) || category.name.contains("show", true) -> "📺"
+                        category.name.contains("anime", true) -> "🎴"
+                        category.name.contains("sport", true) -> "⚽"
+                        category.name.contains("action", true) -> "🔥"
+                        else -> "✦"
+                    },
                     brush = Brush.linearGradient(palettes[index % palettes.size]),
                     actionKey = "remote:${category.categoryType}:${category.slug}",
                 )
             }
         } else {
             listOf(
-                CategoryTile("Movies", Brush.linearGradient(listOf(Color(0xFF3A0C12), Color(0xFF140D10))), "movies"),
-                CategoryTile("Action", Brush.linearGradient(listOf(Color(0xFF1F1D24), Color(0xFF100E12))), "action"),
-                CategoryTile("Anime", Brush.linearGradient(listOf(Color(0xFF2B0E1D), Color(0xFF110A0E))), "anime"),
-                CategoryTile("Series", Brush.linearGradient(listOf(Color(0xFF281214), Color(0xFF110B0D))), "series"),
-                CategoryTile("Latest", Brush.linearGradient(listOf(Color(0xFF20181A), Color(0xFF0E0B0C))), "latest"),
+                CategoryTile("Movies", "🎬", Brush.linearGradient(listOf(Color(0xFF3A0C12), Color(0xFF140D10))), "movies"),
+                CategoryTile("Series", "📺", Brush.linearGradient(listOf(Color(0xFF281214), Color(0xFF110B0D))), "series"),
+                CategoryTile("Anime", "🎴", Brush.linearGradient(listOf(Color(0xFF2B0E1D), Color(0xFF110A0E))), "anime"),
+                CategoryTile("Sports", "⚽", Brush.linearGradient(listOf(Color(0xFF1F1D24), Color(0xFF100E12))), "sports"),
+                CategoryTile("Latest", "✦", Brush.linearGradient(listOf(Color(0xFF20181A), Color(0xFF0E0B0C))), "latest"),
             )
         }
     }
@@ -266,11 +275,11 @@ fun HomeScreen(
                 HomeCommunityBanners()
             }
 
-            // 2. Horizontal Categories Tiles (matching reference "Categories" row in red & black)
+            // Quick access tiles: one-tap destinations instead of nested category menus.
             item(key = "section_categories") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Categories",
+                        text = "Explore",
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontSize = 19.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -282,27 +291,36 @@ fun HomeScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        items(categories, key = { it.title }) { cat ->
-                            Box(
+                        items(categories.take(5), key = { it.title }) { cat ->
+                            Column(
                                 modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .width(114.dp)
-                                    .height(54.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(cat.brush)
-                                    .border(0.8.dp, Color(0x28FFFFFF), RoundedCornerShape(10.dp))
+                                    .width(76.dp)
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(Color(0xFF111014))
+                                    .border(1.dp, Color(0x66E50914), RoundedCornerShape(15.dp))
                                     .clickable { onCategoryClick(cat.actionKey) }
-                                    .padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.CenterStart,
+                                    .padding(vertical = 11.dp, horizontal = 5.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(7.dp),
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(cat.brush),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(cat.icon, fontSize = 21.sp)
+                                }
                                 Text(
                                     text = cat.title,
-                                    style = MaterialTheme.typography.titleSmall.copy(
+                                    style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
+                                        fontSize = 10.sp,
                                     ),
                                     color = Color.White,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
@@ -366,7 +384,7 @@ fun HomeScreen(
                 if (uiState.allMovies.isNotEmpty()) {
                     item(key = "section_movies_shelf") {
                         HorizontalPosterShelf(
-                            title = "Movies",
+                            title = "Top Movies",
                             items = uiState.allMovies.take(12),
                             downloadLookup = uiState::downloadFor,
                             onMoreClick = onSeeMoreMovies,
@@ -378,7 +396,7 @@ fun HomeScreen(
                 if (uiState.allSeries.isNotEmpty()) {
                     item(key = "section_series_shelf") {
                         HorizontalPosterShelf(
-                            title = "Series",
+                            title = "Top Series",
                             items = uiState.allSeries.take(12),
                             downloadLookup = uiState::downloadFor,
                             onMoreClick = onSeeMoreSeries,
