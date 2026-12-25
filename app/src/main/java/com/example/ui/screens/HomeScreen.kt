@@ -305,6 +305,44 @@ fun HomeScreen(
                 }
             }
 
+            items(
+                items = uiState.remoteAdminData.inlineBanners,
+                key = { banner -> "admin_inline_${banner.id}" },
+            ) { banner ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0xFF17171C))
+                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp))
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(banner.title, color = Color.White, fontWeight = FontWeight.Bold)
+                        if (banner.message.isNotBlank()) {
+                            Text(banner.message, color = Color(0xFFD0D0D5), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (banner.linkType != "NONE" && banner.linkUrl.isNotBlank()) {
+                        Button(
+                            onClick = {
+                                if (banner.linkType == "EXTERNAL" && banner.linkUrl.startsWith("https://")) {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(banner.linkUrl))) }
+                                } else if (banner.linkType == "INTERNAL") {
+                                    uiState.allMedia.firstOrNull {
+                                        it.remoteId == banner.linkUrl || it.title.equals(banner.linkUrl, ignoreCase = true)
+                                    }?.let(onMediaClick)
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) { Text("Open") }
+                    }
+                }
+            }
+
             if (managedSections.isEmpty()) {
                 // Default shelves remain the fallback until Admin publishes custom Home Sections.
                 if (uiState.liveLatest.isNotEmpty()) {
