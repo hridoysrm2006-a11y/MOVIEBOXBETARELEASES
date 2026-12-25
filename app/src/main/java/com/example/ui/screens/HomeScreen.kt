@@ -442,22 +442,37 @@ fun HomeScreen(
                         else -> emptyList()
                     }
                     if (shelfItems.isNotEmpty()) {
-                        HorizontalPosterShelf(
-                            title = section.title,
-                            items = shelfItems.take(18),
-                            downloadLookup = uiState::downloadFor,
-                            onMoreClick = {
-                                when (section.sectionType) {
-                                    "LATEST_SERIES" -> onSeeMoreSeries()
-                                    "LATEST_MOVIES" -> onSeeMoreLatest()
-                                    "POPULAR_MOVIES", "TRENDING_MOVIES", "TOP_RATED" -> onSeeMoreMovies()
-                                    else -> onSeeMoreLatest()
+                        val onMore = {
+                            when (section.sectionType) {
+                                "LATEST_SERIES" -> onSeeMoreSeries()
+                                "LATEST_MOVIES" -> onSeeMoreLatest()
+                                "POPULAR_MOVIES", "TRENDING_MOVIES", "TOP_RATED" -> onSeeMoreMovies()
+                                else -> onSeeMoreLatest()
+                            }
+                        }
+                        if (section.layoutStyle.equals("GRID", ignoreCase = true)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ShelfHeader(title = section.title, onMoreClick = onMore)
+                                shelfItems.take(18).chunked(3).forEach { row ->
+                                    ThreeColumnPosterRow(
+                                        rowItems = row,
+                                        uiState = uiState,
+                                        onMediaClick = onMediaClick,
+                                        onQuickDownload = onQuickDownload,
+                                    )
                                 }
-                            },
-                            onItemClick = onMediaClick,
-                            onQuickDownload = onQuickDownload,
-                            showNewBadge = section.sectionType == "LATEST_MOVIES",
-                        )
+                            }
+                        } else {
+                            HorizontalPosterShelf(
+                                title = section.title,
+                                items = shelfItems.take(18),
+                                downloadLookup = uiState::downloadFor,
+                                onMoreClick = onMore,
+                                onItemClick = onMediaClick,
+                                onQuickDownload = onQuickDownload,
+                                showNewBadge = section.sectionType == "LATEST_MOVIES",
+                            )
+                        }
                     }
                 }
             }
