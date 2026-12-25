@@ -256,13 +256,27 @@ fun ProfileScreen(
             // 4. Update if available
             item(key = "profile_update") {
                 val version = BuildConfig.VERSION_NAME
-                val subtitle = uiState.updateStatusMessage ?: "Version $version • Tap to check"
+                val release = uiState.remoteAdminData.activeRelease
+                val updateAvailable = release != null &&
+                    release.versionCode > BuildConfig.VERSION_CODE &&
+                    release.downloadUrl.startsWith("https://")
+                val subtitle = when {
+                    updateAvailable -> "Version ${release!!.versionName} available • Tap to download"
+                    uiState.updateStatusMessage != null -> uiState.updateStatusMessage
+                    else -> "Version $version • Tap to check"
+                }
                 ProfileOptionRow(
                     icon = Icons.Rounded.SystemUpdate,
-                    title = "Update",
+                    title = if (updateAvailable && release?.updateType == "MANDATORY") "Required Update" else "Update",
                     subtitle = subtitle,
                     isLoading = uiState.isCheckingUpdate,
-                    onClick = { onCheckUpdate(version) },
+                    onClick = {
+                        if (updateAvailable) {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release!!.downloadUrl)))
+                            }
+                        } else onCheckUpdate(version)
+                    },
                     modifier = Modifier.testTag("profile_option_update"),
                 )
             }
