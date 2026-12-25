@@ -304,7 +304,8 @@ private fun CineBoxApp(
                                                 } else if (categoryType == "COLLECTION") {
                                                     viewModel.openOverlay(OverlayState.SeeMore(category?.name ?: "Collection", null))
                                                 } else {
-                                                    viewModel.openOverlay(OverlayState.SeeMore(category?.name ?: "Browse", null))
+                                                    viewModel.selectMovieGenre(category?.name ?: slug.replace("-", " ").replaceFirstChar { it.uppercase() })
+                                                    viewModel.selectTab(MainTab.MOVIES)
                                                 }
                                             }
                                             key == "movies" -> viewModel.selectTab(MainTab.MOVIES)
