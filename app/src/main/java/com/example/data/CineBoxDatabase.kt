@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MediaEntity::class, BannerEntity::class, DownloadEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class CineBoxDatabase : RoomDatabase() {
@@ -32,6 +32,13 @@ abstract class CineBoxDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE media_items ADD COLUMN remoteId TEXT")
+                db.execSQL("ALTER TABLE banners ADD COLUMN remoteId TEXT")
+            }
+        }
+
         @Volatile
         private var INSTANCE: CineBoxDatabase? = null
 
@@ -42,7 +49,7 @@ abstract class CineBoxDatabase : RoomDatabase() {
                     CineBoxDatabase::class.java,
                     "cinebox_database.db",
                 )
-                    .addMigrations(MIGRATION_3_4)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
