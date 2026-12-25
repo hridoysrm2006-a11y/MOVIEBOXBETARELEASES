@@ -42,6 +42,8 @@ data class MediaEntity(
     val isWatchlisted: Boolean = false,
     val isAdminAdded: Boolean = false,
     val remoteId: String? = null,
+    val language: String = "",
+    val country: String = "",
     val uploadedAt: Long = System.currentTimeMillis(),
 )
 
