@@ -1,6 +1,8 @@
 package com.example
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -29,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,6 +77,7 @@ private fun CineBoxApp(
     uiState: com.example.ui.viewmodel.CineBoxUiState,
 ) {
     val tokens = LocalCineBoxTokens.current
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.toastMessage) {
@@ -252,13 +256,19 @@ private fun CineBoxApp(
                                     onMediaClick = { viewModel.playMediaDirectly(it) },
                                     onQuickDownload = { viewModel.startDownload(it) },
                                     onBannerClick = { banner ->
-                                        val linked = banner.linkedMediaId?.let { id ->
-                                            uiState.findMediaById(id)
-                                        } ?: uiState.allMedia.firstOrNull {
-                                            it.title.equals(banner.title, ignoreCase = true)
-                                        }
-                                        if (linked != null) {
-                                            viewModel.playMediaDirectly(linked)
+                                        val remoteAction = banner.remoteId?.let { uiState.remoteAdminData.bannerActions[it] }
+                                        if (remoteAction?.linkType == "EXTERNAL" && remoteAction.linkUrl.startsWith("https://")) {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(remoteAction.linkUrl)))
+                                            }
+                                        } else if (remoteAction?.linkType != "NONE") {
+                                            val linked = banner.linkedMediaId?.let { id ->
+                                                uiState.findMediaById(id)
+                                            } ?: uiState.allMedia.firstOrNull {
+                                                it.title.equals(banner.title, ignoreCase = true) ||
+                                                    (remoteAction?.linkUrl?.isNotBlank() == true && it.remoteId == remoteAction.linkUrl)
+                                            }
+                                            if (linked != null) viewModel.playMediaDirectly(linked)
                                         }
                                     },
                                     onBannerDownloadClick = { banner ->
@@ -282,19 +292,29 @@ private fun CineBoxApp(
                                     },
                                     onSeeMoreAnime = { viewModel.selectTab(MainTab.ANIME) },
                                     onCategoryClick = { key ->
-                                        when (key) {
-                                            "movies" -> viewModel.selectTab(MainTab.MOVIES)
-                                            "action" -> {
+                                        when {
+                                            key.startsWith("remote:") -> {
+                                                val parts = key.split(":", limit = 3)
+                                                val categoryType = parts.getOrNull(1).orEmpty()
+                                                val slug = parts.getOrNull(2).orEmpty()
+                                                val category = uiState.remoteAdminData.categories.firstOrNull { it.slug == slug }
+                                                if (categoryType == "GENRE") {
+                                                    viewModel.selectMovieGenre(category?.name ?: slug.replace("-", " ").replaceFirstChar { it.uppercase() })
+                                                    viewModel.selectTab(MainTab.MOVIES)
+                                                } else if (categoryType == "COLLECTION") {
+                                                    viewModel.openOverlay(OverlayState.SeeMore(category?.name ?: "Collection", null))
+                                                } else {
+                                                    viewModel.openOverlay(OverlayState.SeeMore(category?.name ?: "Browse", null))
+                                                }
+                                            }
+                                            key == "movies" -> viewModel.selectTab(MainTab.MOVIES)
+                                            key == "action" -> {
                                                 viewModel.selectMovieGenre("Action")
                                                 viewModel.selectTab(MainTab.MOVIES)
                                             }
-                                            "anime" -> viewModel.selectTab(MainTab.ANIME)
-                                            "series" -> viewModel.openOverlay(
-                                                OverlayState.SeeMore("Series", ContentType.SERIES),
-                                            )
-                                            "latest" -> viewModel.openOverlay(
-                                                OverlayState.SeeMore("New Releases", null),
-                                            )
+                                            key == "anime" -> viewModel.selectTab(MainTab.ANIME)
+                                            key == "series" -> viewModel.openOverlay(OverlayState.SeeMore("Series", ContentType.SERIES))
+                                            key == "latest" -> viewModel.openOverlay(OverlayState.SeeMore("New Releases", null))
                                         }
                                     },
                                     onLoadMoreTrending = viewModel::loadMoreHomeTrending,
