@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
@@ -37,12 +38,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.BuildConfig
 import com.example.data.ContentType
@@ -149,6 +152,11 @@ private fun CineBoxApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val activeRelease = uiState.remoteAdminData.activeRelease
     var showUpdateDialog by remember { mutableStateOf(false) }
+    val updateScope = rememberCoroutineScope()
+    var updateBusy by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableStateOf(0) }
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+    var downloadedUpdateFile by remember { mutableStateOf<java.io.File?>(null) }
 
     // A newer published release opens the update dialog on every fresh app launch.
     LaunchedEffect(activeRelease?.versionCode) {
@@ -581,21 +589,57 @@ private fun CineBoxApp(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
+                    if (updateBusy || updateProgress > 0) {
+                        LinearProgressIndicator(
+                            progress = { updateProgress / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = if (updateBusy) "Downloading update… $updateProgress%" else "Download verified • 100%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    updateStatus?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        showUpdateDialog = false
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(activeRelease.downloadUrl)),
-                            )
+                        if (!updateBusy) {
+                            updateBusy = true
+                            updateStatus = null
+                            updateScope.launch {
+                                try {
+                                    val apk = downloadedUpdateFile?.takeIf { it.isFile }
+                                        ?: AppUpdateInstaller.downloadAndVerify(
+                                            context = context,
+                                            url = activeRelease.downloadUrl,
+                                            expectedSha256 = activeRelease.sha256Checksum,
+                                            expectedSizeBytes = activeRelease.sizeBytes,
+                                            onProgress = { updateProgress = it },
+                                        ).also { downloadedUpdateFile = it }
+                                    val installerOpened = AppUpdateInstaller.install(context, apk)
+                                    if (installerOpened) showUpdateDialog = false
+                                    else updateStatus = "Allow MovieBox to install unknown apps in Settings, then tap Update Now again."
+                                } catch (error: Exception) {
+                                    updateStatus = error.message ?: "Update download failed. Please try again."
+                                } finally {
+                                    updateBusy = false
+                                }
+                            }
                         }
                     },
+                    enabled = !updateBusy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Update Now")
+                    Text(if (updateBusy) "Downloading…" else if (downloadedUpdateFile != null) "Install Update" else "Update Now")
                 }
             },
             dismissButton = {
