@@ -17,3 +17,7 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+
+# Keep signing keys out of the repository
+*.jks
+*.keystore
