@@ -1,6 +1,10 @@
 package com.example
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
@@ -61,8 +65,16 @@ import com.example.ui.viewmodel.MainTab
 import com.example.ui.viewmodel.OverlayState
 
 class MainActivity : ComponentActivity() {
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         enableEdgeToEdge()
         setContent {
             val viewModel: CineBoxViewModel = viewModel()
@@ -85,6 +97,16 @@ private fun CineBoxApp(
 ) {
     val tokens = LocalCineBoxTokens.current
     val context = LocalContext.current
+    val notificationContentId = (context as? MainActivity)?.intent?.getStringExtra("contentId")
+    LaunchedEffect(notificationContentId, uiState.allMedia.size) {
+        if (!notificationContentId.isNullOrBlank()) {
+            val target = uiState.allMedia.firstOrNull { it.remoteId == notificationContentId }
+            if (target != null) {
+                viewModel.openOverlay(OverlayState.MediaDetail(target.id))
+                (context as? MainActivity)?.intent?.removeExtra("contentId")
+            }
+        }
+    }
     val appSettingsDoc = uiState.remoteAdminData.configs.firstOrNull { it.configType == "APP_SETTINGS" }
     val appSettings = appSettingsDoc?.payload.orEmpty()
     var appliedDefaultTab by remember { mutableStateOf(false) }
