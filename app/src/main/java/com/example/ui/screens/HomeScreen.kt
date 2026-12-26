@@ -82,13 +82,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class CategoryTile(
-    val title: String,
-    val icon: String,
-    val brush: Brush,
-    val actionKey: String,
-)
-
 @Composable
 fun HomeScreen(
     uiState: CineBoxUiState,
@@ -185,41 +178,6 @@ fun HomeScreen(
     LaunchedEffect(shouldLoadMore, hasMoreTrending) {
         if (shouldLoadMore && hasMoreTrending) {
             onLoadMoreTrending()
-        }
-    }
-
-    val categories = remember(uiState.remoteAdminData.categories) {
-        val remote = uiState.remoteAdminData.categories
-        if (remote.isNotEmpty()) {
-            remote.mapIndexed { index, category ->
-                val palettes = listOf(
-                    listOf(Color(0xFF3A0C12), Color(0xFF140D10)),
-                    listOf(Color(0xFF1F1D24), Color(0xFF100E12)),
-                    listOf(Color(0xFF2B0E1D), Color(0xFF110A0E)),
-                    listOf(Color(0xFF281214), Color(0xFF110B0D)),
-                )
-                CategoryTile(
-                    title = category.name,
-                    icon = when {
-                        category.name.contains("movie", true) -> "🎬"
-                        category.name.contains("series", true) || category.name.contains("show", true) -> "📺"
-                        category.name.contains("anime", true) -> "🎴"
-                        category.name.contains("sport", true) -> "⚽"
-                        category.name.contains("action", true) -> "🔥"
-                        else -> "✦"
-                    },
-                    brush = Brush.linearGradient(palettes[index % palettes.size]),
-                    actionKey = "remote:${category.categoryType}:${category.slug}",
-                )
-            }
-        } else {
-            listOf(
-                CategoryTile("Movies", "🎬", Brush.linearGradient(listOf(Color(0xFF3A0C12), Color(0xFF140D10))), "movies"),
-                CategoryTile("Series", "📺", Brush.linearGradient(listOf(Color(0xFF281214), Color(0xFF110B0D))), "series"),
-                CategoryTile("Anime", "🎴", Brush.linearGradient(listOf(Color(0xFF2B0E1D), Color(0xFF110A0E))), "anime"),
-                CategoryTile("Sports", "⚽", Brush.linearGradient(listOf(Color(0xFF1F1D24), Color(0xFF100E12))), "sports"),
-                CategoryTile("Latest", "✦", Brush.linearGradient(listOf(Color(0xFF20181A), Color(0xFF0E0B0C))), "latest"),
-            )
         }
     }
 
