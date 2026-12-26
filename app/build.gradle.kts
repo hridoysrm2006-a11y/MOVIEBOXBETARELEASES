@@ -90,6 +90,8 @@ dependencies {
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
+  // Keep FragmentActivity compatible with Activity Result APIs used by MainActivity.
+  implementation("androidx.fragment:fragment-ktx:1.8.9")
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)
   // implementation(libs.androidx.camera.lifecycle)
