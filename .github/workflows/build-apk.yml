@@ -52,6 +52,10 @@ jobs:
           test -n "$KEY_PASSWORD" || { echo "KEY_PASSWORD secret is missing"; exit 1; }
           ./gradlew --no-daemon :app:assembleRelease
 
+      - name: Verify APK signature certificate
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+
       - name: Remove signing key from runner
         if: always()
         run: rm -f moviebox-release.jks
