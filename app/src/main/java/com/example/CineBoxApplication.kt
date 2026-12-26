@@ -21,6 +21,7 @@ import coil.memory.MemoryCache
 import coil.request.Options
 import coil.size.isOriginal
 import coil.size.pxOrElse
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import okhttp3.OkHttpClient
@@ -29,6 +30,13 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 class CineBoxApplication : Application(), ImageLoaderFactory {
+    override fun onCreate() {
+        super.onCreate()
+        // All installs subscribe to the shared release topic so published releases can reach
+        // the device even when the app is not currently open.
+        FirebaseMessaging.getInstance().subscribeToTopic("new_releases")
+    }
+
     override fun newImageLoader(): ImageLoader {
         val okHttpClient = OkHttpClient.Builder()
             .connectTimeout(12, TimeUnit.SECONDS)
