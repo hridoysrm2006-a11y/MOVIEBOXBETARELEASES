@@ -33,6 +33,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -65,11 +68,13 @@ import com.example.ui.viewmodel.MainTab
 import com.example.ui.viewmodel.OverlayState
 
 class MainActivity : ComponentActivity() {
+    private var pendingNotificationContentId by mutableStateOf<String?>(null)
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingNotificationContentId = intent.getStringExtra("contentId")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -84,9 +89,17 @@ class MainActivity : ComponentActivity() {
                 CineBoxApp(
                     viewModel = viewModel,
                     uiState = uiState,
+                    notificationContentId = pendingNotificationContentId,
+                    onNotificationHandled = { pendingNotificationContentId = null },
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingNotificationContentId = intent.getStringExtra("contentId")
     }
 }
 
@@ -94,16 +107,17 @@ class MainActivity : ComponentActivity() {
 private fun CineBoxApp(
     viewModel: CineBoxViewModel,
     uiState: com.example.ui.viewmodel.CineBoxUiState,
+    notificationContentId: String?,
+    onNotificationHandled: () -> Unit,
 ) {
     val tokens = LocalCineBoxTokens.current
     val context = LocalContext.current
-    val notificationContentId = (context as? MainActivity)?.intent?.getStringExtra("contentId")
     LaunchedEffect(notificationContentId, uiState.allMedia.size) {
         if (!notificationContentId.isNullOrBlank()) {
             val target = uiState.allMedia.firstOrNull { it.remoteId == notificationContentId }
             if (target != null) {
                 viewModel.openOverlay(OverlayState.MediaDetail(target.id))
-                (context as? MainActivity)?.intent?.removeExtra("contentId")
+                onNotificationHandled()
             }
         }
     }
