@@ -264,7 +264,7 @@ private fun CineBoxApp(
                     activeDownloadCount = uiState.activeDownloadCount,
                     averageProgressPercent = uiState.averageRunningProgress,
                     selectedChipIndex = topChipIndex,
-                    showCategoryTabs = uiState.selectedTab != MainTab.PROFILE && uiState.searchQuery.isBlank(),
+                    showCategoryTabs = uiState.selectedTab != MainTab.PROFILE && uiState.selectedTab != MainTab.CARTOONS && uiState.searchQuery.isBlank(),
                     visibleTabsCsv = visibleTabsCsv,
                     searchEnabled = searchEnabled,
                     appName = appName,
