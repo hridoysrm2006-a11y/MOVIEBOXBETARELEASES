@@ -37,6 +37,7 @@ enum class MainTab(val label: String) {
     MOVIES("Movies"),
     ANIME("Anime"),
     SPORTS("Sports"),
+    CARTOONS("Cartoons"),
     PROFILE("Profile"),
 }
 
