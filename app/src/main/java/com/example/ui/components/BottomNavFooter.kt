@@ -22,11 +22,13 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.SportsSoccer
+import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.SportsSoccer
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -51,6 +53,7 @@ private fun tabIcon(tab: MainTab, selected: Boolean): ImageVector = when (tab) {
     MainTab.MOVIES -> if (selected) Icons.Rounded.Movie else Icons.Outlined.Movie
     MainTab.ANIME -> if (selected) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome
     MainTab.SPORTS -> if (selected) Icons.Rounded.SportsSoccer else Icons.Outlined.SportsSoccer
+    MainTab.CARTOONS -> if (selected) Icons.Rounded.Tv else Icons.Outlined.Tv
     MainTab.PROFILE -> if (selected) Icons.Rounded.Person else Icons.Outlined.Person
 }
 
