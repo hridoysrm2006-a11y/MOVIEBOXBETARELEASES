@@ -61,7 +61,7 @@ private val cartoonChannels = listOf(
     CartoonChannel("Tom And Jerry", "http://new.rkdy-playlist.workers.dev/p1/live/481531.m3u8?token=RKDYIPTV&key=rkdyiptv{sq4mk1x4pww0h3ml}"),
     CartoonChannel("Ben 10", "http://new.rkdy-playlist.workers.dev/p1/live/473727.m3u8?token=RKDYIPTV&key=rkdyiptv{tn83irwg96tba5hw}"),
     CartoonChannel("Ben 10 (2)", "http://183.giatvcdn.com/giatvplayout7/giatv-212697/playlist.m3u8"),
-    CartoonChannel("Power Rangers", "http://new.rkdy-playlist.workers.dev/p1/live/473691.m3u8?token=RKDYIPTV&key=rkdyiptv{yrsxm5pbamozmqky"),
+    CartoonChannel("Power Rangers", "http://new.rkdy-playlist.workers.dev/p1/live/473691.m3u8?token=RKDYIPTV&key=rkdyiptv{yrsxm5pbamozmqky}"),
     CartoonChannel("Shaun The Sheep", "http://new.rkdy-playlist.workers.dev/p1/live/480684.m3u8?token=RKDYIPTV&key=rkdyiptv{yrsxm5pbamozmqky}"),
     CartoonChannel("SpongeBob", "http://new.rkdy-playlist.workers.dev/p1/live/4003.m3u8?token=RKDYIPTV&key=rkdyiptv{tn83irwg96tba5hw}"),
     CartoonChannel("Inspector Gadget", "http://new.rkdy-playlist.workers.dev/p1/live/4219.m3u8?token=RKDYIPTV&key=rkdyiptv{tn83irwg96tba5hw}"),
