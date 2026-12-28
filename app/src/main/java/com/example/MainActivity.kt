@@ -53,6 +53,7 @@ import com.example.ui.components.BottomNavFooter
 import com.example.ui.components.CineBoxNavigationRail
 import com.example.ui.components.StickyCineBoxHeader
 import com.example.ui.screens.CatalogScreen
+import com.example.ui.screens.CartoonsScreen
 import com.example.ui.screens.DownloadsSheet
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.MediaDetailSheet
@@ -450,6 +451,15 @@ private fun CineBoxApp(
                                 )
 
                                 MainTab.SPORTS -> SportsScreen()
+
+                                MainTab.CARTOONS -> CartoonsScreen { channel ->
+                                    viewModel.openOverlay(
+                                        OverlayState.VideoPlayer(
+                                            title = channel.name,
+                                            streamUrl = channel.url,
+                                        ),
+                                    )
+                                }
 
                                 MainTab.PROFILE -> ProfileScreen(
                                     uiState = uiState,
