@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,6 +110,7 @@ fun VideoPlayerScreen(
     onRetryResolve: (() -> Unit)? = null,
     onClose: () -> Unit,
     startInLandscape: Boolean = false,
+    streamOptions: List<Pair<String, String>> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -446,6 +449,30 @@ fun VideoPlayerScreen(
                                     color = Color(0xFFD1D5DB),
                                     maxLines = 1,
                                 )
+                            }
+                        }
+
+                        if (streamOptions.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                streamOptions.forEachIndexed { index, option ->
+                                    val selectedServer = activeUrl == option.second
+                                    androidx.compose.material3.FilterChip(
+                                        selected = selectedServer,
+                                        onClick = {
+                                            if (!selectedServer) {
+                                                activeUrl = option.second
+                                                playbackError = null
+                                            }
+                                        },
+                                        label = { Text(option.first.ifBlank { "Server ${index + 1}" }, maxLines = 1) },
+                                    )
+                                }
                             }
                         }
 
