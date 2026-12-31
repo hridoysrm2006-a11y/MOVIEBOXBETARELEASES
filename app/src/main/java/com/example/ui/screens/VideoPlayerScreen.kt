@@ -146,7 +146,7 @@ fun VideoPlayerScreen(
     LaunchedEffect(startInLandscape) {
         if (startInLandscape) {
             isLandscape = true
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         }
     }
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
@@ -255,7 +255,9 @@ fun VideoPlayerScreen(
     }
 
     BackHandler {
-        if (isLandscape) {
+        if (startInLandscape) {
+            exitPlayer()
+        } else if (isLandscape) {
             isLandscape = false
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         } else {
@@ -692,22 +694,24 @@ fun VideoPlayerScreen(
                                 color = Color(0xFF9CA3AF),
                             )
 
-                            IconButton(
-                                onClick = {
-                                    isLandscape = !isLandscape
-                                    activity?.requestedOrientation = if (isLandscape) {
-                                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                    } else {
-                                        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                                    }
-                                },
-                                modifier = Modifier.testTag("player_fullscreen_button"),
-                            ) {
-                                Icon(
-                                    imageVector = if (isLandscape) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                                    contentDescription = "Toggle fullscreen orientation",
-                                    tint = Color.White,
-                                )
+                            if (!startInLandscape) {
+                                IconButton(
+                                    onClick = {
+                                        isLandscape = !isLandscape
+                                        activity?.requestedOrientation = if (isLandscape) {
+                                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                                        } else {
+                                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("player_fullscreen_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isLandscape) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                                        contentDescription = "Toggle fullscreen orientation",
+                                        tint = Color.White,
+                                    )
+                                }
                             }
                         }
                     }
